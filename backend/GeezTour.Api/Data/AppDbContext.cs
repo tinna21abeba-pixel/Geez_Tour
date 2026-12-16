@@ -15,6 +15,7 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     public DbSet<Region> Regions => Set<Region>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Destination> Destinations => Set<Destination>();
+    public DbSet<Media> Media => Set<Media>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -101,6 +102,17 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasQueryFilter(d => !d.IsDeleted);
+        });
+
+        builder.Entity<Media>(entity =>
+        {
+            entity.ToTable("media");
+            entity.HasKey(m => m.Id);
+            entity.Property(m => m.OwnerType).HasConversion<string>().HasMaxLength(30).IsRequired();
+            entity.Property(m => m.Url).HasMaxLength(500).IsRequired();
+            entity.Property(m => m.PublicId).HasMaxLength(255);
+            entity.Property(m => m.AltText).HasMaxLength(250);
+            entity.HasIndex(m => new { m.OwnerType, m.OwnerId });
         });
     }
 }

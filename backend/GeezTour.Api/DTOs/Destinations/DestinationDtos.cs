@@ -1,6 +1,6 @@
 namespace GeezTour.Api.DTOs.Destinations;
 
-public record DestinationImageDto(string Url, string AltText);
+public record DestinationImageDto(Guid Id, string Url, string AltText, bool IsCover, int SortOrder);
 
 public record DestinationListItemDto(
     Guid Id,

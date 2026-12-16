@@ -56,7 +56,13 @@ public partial class DestinationService : IDestinationService
                 d => d.Slug == normalizedSlug && d.Status == DestinationStatus.Published,
                 cancellationToken);
 
-        return destination is null ? null : MapDetail(destination);
+        if (destination is null)
+        {
+            return null;
+        }
+
+        var media = await GetMediaMapAsync([destination.Id], cancellationToken);
+        return MapDetail(destination, media.GetValueOrDefault(destination.Id));
     }
 
     public async Task<PagedResult<DestinationListItemDto>> GetAllForAdminAsync(
@@ -76,7 +82,13 @@ public partial class DestinationService : IDestinationService
             .Include(d => d.Category)
             .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
 
-        return destination is null ? null : MapDetail(destination);
+        if (destination is null)
+        {
+            return null;
+        }
+
+        var media = await GetMediaMapAsync([destination.Id], cancellationToken);
+        return MapDetail(destination, media.GetValueOrDefault(destination.Id));
     }
 
     public async Task<ServiceResult<DestinationDetailDto>> CreateAsync(
@@ -108,6 +120,9 @@ public partial class DestinationService : IDestinationService
         }
 
         var status = Enum.Parse<DestinationStatus>(request.Status, ignoreCase: true);
+        var coverUrl = string.IsNullOrWhiteSpace(request.CoverImageUrl) ? null : request.CoverImageUrl.Trim();
+        var coverAlt = string.IsNullOrWhiteSpace(request.CoverImageAlt) ? request.Name.Trim() : request.CoverImageAlt.Trim();
+
         var destination = new Destination
         {
             Slug = slug,
@@ -125,13 +140,27 @@ public partial class DestinationService : IDestinationService
             EntryFeeInfo = request.EntryFeeInfo?.Trim(),
             VisitDurationHours = request.VisitDurationHours,
             ElevationM = request.ElevationM,
-            CoverImageUrl = string.IsNullOrWhiteSpace(request.CoverImageUrl) ? null : request.CoverImageUrl.Trim(),
-            CoverImageAlt = string.IsNullOrWhiteSpace(request.CoverImageAlt) ? request.Name.Trim() : request.CoverImageAlt.Trim(),
+            CoverImageUrl = coverUrl,
+            CoverImageAlt = coverAlt,
             Activities = request.Activities.Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).ToList(),
             Status = status
         };
 
         _dbContext.Destinations.Add(destination);
+
+        if (coverUrl is not null)
+        {
+            _dbContext.Media.Add(new Media
+            {
+                OwnerType = MediaOwnerType.Destination,
+                OwnerId = destination.Id,
+                Url = coverUrl,
+                AltText = coverAlt,
+                SortOrder = 0,
+                IsCover = true
+            });
+        }
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         var created = await GetByIdForAdminAsync(destination.Id, cancellationToken);
@@ -291,19 +320,68 @@ public partial class DestinationService : IDestinationService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
+        var mediaMap = await GetMediaMapAsync(items.Select(d => d.Id).ToList(), cancellationToken);
+
         return new PagedResult<DestinationListItemDto>(
-            items.Select(MapListItem).ToList(),
+            items.Select(d => MapListItem(d, mediaMap.GetValueOrDefault(d.Id))).ToList(),
             page,
             pageSize,
             totalCount);
     }
 
-    private static DestinationListItemDto MapListItem(Destination d)
+    private async Task<Dictionary<Guid, List<DestinationImageDto>>> GetMediaMapAsync(
+        List<Guid> ownerIds,
+        CancellationToken cancellationToken)
     {
-        var images = string.IsNullOrWhiteSpace(d.CoverImageUrl)
-            ? Array.Empty<DestinationImageDto>()
-            : new[] { new DestinationImageDto(d.CoverImageUrl, d.CoverImageAlt ?? d.Name) };
+        if (ownerIds.Count == 0)
+        {
+            return new Dictionary<Guid, List<DestinationImageDto>>();
+        }
 
+        var rows = await _dbContext.Media
+            .AsNoTracking()
+            .Where(m => m.OwnerType == MediaOwnerType.Destination && ownerIds.Contains(m.OwnerId))
+            .OrderByDescending(m => m.IsCover)
+            .ThenBy(m => m.SortOrder)
+            .ThenBy(m => m.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(m => m.OwnerId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(m => new DestinationImageDto(
+                    m.Id,
+                    m.Url,
+                    m.AltText ?? string.Empty,
+                    m.IsCover,
+                    m.SortOrder)).ToList());
+    }
+
+    private static IReadOnlyList<DestinationImageDto> ResolveImages(
+        Destination d,
+        List<DestinationImageDto>? mediaItems)
+    {
+        if (mediaItems is { Count: > 0 })
+        {
+            return mediaItems;
+        }
+
+        if (!string.IsNullOrWhiteSpace(d.CoverImageUrl))
+        {
+            return new[]
+            {
+                new DestinationImageDto(Guid.Empty, d.CoverImageUrl, d.CoverImageAlt ?? d.Name, true, 0)
+            };
+        }
+
+        return Array.Empty<DestinationImageDto>();
+    }
+
+    private static DestinationListItemDto MapListItem(
+        Destination d,
+        List<DestinationImageDto>? mediaItems)
+    {
         return new DestinationListItemDto(
             d.Id,
             d.Slug,
@@ -319,15 +397,13 @@ public partial class DestinationService : IDestinationService
             d.AverageRating,
             d.ReviewCount,
             d.Status.ToString(),
-            images);
+            ResolveImages(d, mediaItems));
     }
 
-    private static DestinationDetailDto MapDetail(Destination d)
+    private static DestinationDetailDto MapDetail(
+        Destination d,
+        List<DestinationImageDto>? mediaItems)
     {
-        var images = string.IsNullOrWhiteSpace(d.CoverImageUrl)
-            ? Array.Empty<DestinationImageDto>()
-            : new[] { new DestinationImageDto(d.CoverImageUrl, d.CoverImageAlt ?? d.Name) };
-
         return new DestinationDetailDto(
             d.Id,
             d.Slug,
@@ -349,7 +425,7 @@ public partial class DestinationService : IDestinationService
             d.AverageRating,
             d.ReviewCount,
             d.Status.ToString(),
-            images,
+            ResolveImages(d, mediaItems),
             d.Activities,
             d.CreatedAt,
             d.UpdatedAt);
