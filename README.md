@@ -1,4 +1,4 @@
-# Explore Ethiopia
+# Geez Tour
 
 A full-stack tourism discovery platform that helps local and international visitors discover destinations, cultural attractions, accommodations, restaurants, and traditional foods across Ethiopia, explore places on an interactive map, save favorites, write reviews, and build trip itineraries.
 
@@ -13,7 +13,7 @@ A full-stack tourism discovery platform that helps local and international visit
 ## Repository Structure
 
 ```text
-explore-ethiopia/
+geez-tour/
 ├── README.md
 ├── .gitignore
 ├── .editorconfig
@@ -33,13 +33,13 @@ explore-ethiopia/
 ├── backend/
 │   ├── .env.example
 │   ├── src/
-│   │   ├── ExploreEthiopia.Domain/
-│   │   ├── ExploreEthiopia.Application/
-│   │   ├── ExploreEthiopia.Infrastructure/
-│   │   └── ExploreEthiopia.Api/
+│   │   ├── GeezTour.Domain/
+│   │   ├── GeezTour.Application/
+│   │   ├── GeezTour.Infrastructure/
+│   │   └── GeezTour.Api/
 │   └── tests/
-│       ├── ExploreEthiopia.UnitTests/
-│       └── ExploreEthiopia.IntegrationTests/
+│       ├── GeezTour.UnitTests/
+│       └── GeezTour.IntegrationTests/
 ├── frontend/
 │   ├── .env.example
 │   ├── public/
@@ -84,7 +84,7 @@ explore-ethiopia/
    cp frontend/.env.example frontend/.env
    ```
 
-2. Start PostgreSQL with PostGIS (starts an empty `explore_ethiopia` database):
+2. Start PostgreSQL with PostGIS (starts an empty `geez_tour` database):
 
    ```bash
    docker compose up -d
@@ -98,7 +98,7 @@ explore-ethiopia/
    docker compose ps
    ```
 
-4. *(Once backend and frontend projects are initialized)* Apply EF Core migrations, run the API (`dotnet run` in `backend/src/ExploreEthiopia.Api`), and start the frontend (`npm install && npm run dev` in `frontend/`).
+4. *(Once backend and frontend projects are initialized)* Apply EF Core migrations, run the API (`dotnet run` in `backend/src/GeezTour.Api`), and start the frontend (`npm install && npm run dev` in `frontend/`).
 
 ## Coding Standards
 
