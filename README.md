@@ -5,7 +5,7 @@ A full-stack tourism discovery platform that helps local and international visit
 ## Technology Stack
 
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, React Hook Form, Zod, Leaflet / React Leaflet (OpenStreetMap), `react-i18next` (`en`, `am`, `om`)
-- **Backend:** ASP.NET Core Web API (C#), Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Api`), Entity Framework Core with Npgsql, ASP.NET Core Identity + JWT, FluentValidation, Serilog, Swagger / OpenAPI
+- **Backend:** ASP.NET Core Web API (C#), Entity Framework Core with Npgsql, ASP.NET Core Identity + JWT, Serilog, Swagger / OpenAPI
 - **Database:** PostgreSQL with PostGIS
 - **Media & Email:** Cloudinary (or S3-compatible storage), SMTP provider
 - **DevOps & Testing:** Docker Compose, GitHub Actions, xUnit, Moq, Testcontainers, Vitest, React Testing Library, Playwright
@@ -32,14 +32,13 @@ geez-tour/
 │   └── adr/
 ├── backend/
 │   ├── .env.example
-│   ├── src/
-│   │   ├── GeezTour.Domain/
-│   │   ├── GeezTour.Application/
-│   │   ├── GeezTour.Infrastructure/
-│   │   └── GeezTour.Api/
-│   └── tests/
-│       ├── GeezTour.UnitTests/
-│       └── GeezTour.IntegrationTests/
+│   ├── GeezTour.sln
+│   └── GeezTour.Api/
+│       ├── Controllers/
+│       ├── Data/
+│       ├── DTOs/
+│       ├── Models/
+│       └── Services/
 ├── frontend/
 │   ├── .env.example
 │   ├── public/
@@ -98,7 +97,7 @@ geez-tour/
    docker compose ps
    ```
 
-4. *(Once backend and frontend projects are initialized)* Apply EF Core migrations, run the API (`dotnet run` in `backend/src/GeezTour.Api`), and start the frontend (`npm install && npm run dev` in `frontend/`).
+4. *(Once backend and frontend projects are initialized)* Apply EF Core migrations, run the API (`dotnet run` in `backend/GeezTour.Api`), and start the frontend (`npm install && npm run dev` in `frontend/`).
 
 ## Coding Standards
 
