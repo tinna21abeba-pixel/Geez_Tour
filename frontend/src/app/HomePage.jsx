@@ -1,38 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../services/apiClient';
-
-const highlights = [
-  {
-    title: 'Destinations',
-    description: 'Explore historical, cultural, natural, and adventure sites across Ethiopia.',
-    to: '/destinations'
-  },
-  {
-    title: 'Interactive Map',
-    description: 'Browse attractions, lodging, and restaurants nearby on an OpenStreetMap view.',
-    to: '/map'
-  },
-  {
-    title: 'Accommodations',
-    description: 'Compare hotels, resorts, and guest houses near each destination.',
-    to: '/accommodations'
-  },
-  {
-    title: 'Traditional Foods',
-    description: 'Learn about authentic Ethiopian dishes and find restaurants that serve them.',
-    to: '/foods'
-  }
-];
+import { destinationsApi } from '../features/destinations/destinationsApi';
+import DestinationCard from '../features/destinations/DestinationCard';
 
 export default function HomePage() {
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+  const { data: health, isLoading: healthLoading, isError: healthIsError, error: healthError, refetch, isFetching } = useQuery({
     queryKey: ['health'],
     queryFn: apiClient.getHealth,
     retry: false
   });
 
-  const isHealthy = data?.status === 'Healthy';
+  const { data: featured } = useQuery({
+    queryKey: ['destinations', 'featured'],
+    queryFn: () => destinationsApi.getDestinations({ sort: 'rating', page: 1, pageSize: 3 })
+  });
+
+  const isHealthy = health?.status === 'Healthy';
+  const featuredItems = featured?.items || [];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -62,7 +47,23 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mt-8 rounded-xl border border-stone-200 bg-white p-6">
+      {featuredItems.length > 0 && (
+        <section className="mt-10">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-2xl font-bold text-stone-900">Featured Destinations</h2>
+            <Link to="/destinations" className="text-sm font-semibold text-brand-green hover:underline">
+              View all destinations
+            </Link>
+          </div>
+          <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredItems.map((destination) => (
+              <DestinationCard key={destination.id} destination={destination} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="mt-10 rounded-xl border border-stone-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-stone-900">Backend Health Status</h2>
@@ -81,46 +82,33 @@ export default function HomePage() {
         </div>
 
         <div className="mt-4 rounded-lg bg-stone-50 p-4 text-sm">
-          {isLoading && <p className="text-stone-600">Checking backend health...</p>}
+          {healthLoading && <p className="text-stone-600">Checking backend health...</p>}
 
-          {isError && (
+          {healthIsError && (
             <p className="font-medium text-red-700">
-              Unable to reach backend API: {error.message}
+              Unable to reach backend API: {healthError.message}
             </p>
           )}
 
-          {data && (
+          {health && (
             <div className="grid gap-2 sm:grid-cols-3">
               <div>
                 <span className="text-stone-500">API Status: </span>
                 <span className={isHealthy ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'}>
-                  {data.status} (HTTP {data.httpStatus})
+                  {health.status} (HTTP {health.httpStatus})
                 </span>
               </div>
               <div>
                 <span className="text-stone-500">Database: </span>
-                <span className="font-semibold text-stone-900">{data.database}</span>
+                <span className="font-semibold text-stone-900">{health.database}</span>
               </div>
               <div>
                 <span className="text-stone-500">Timestamp: </span>
-                <span className="font-mono text-xs text-stone-700">{data.timestamp}</span>
+                <span className="font-mono text-xs text-stone-700">{health.timestamp}</span>
               </div>
             </div>
           )}
         </div>
-      </section>
-
-      <section className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {highlights.map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            className="rounded-xl border border-stone-200 bg-white p-6 transition hover:border-brand-gold"
-          >
-            <h3 className="text-base font-semibold text-brand-green">{item.title}</h3>
-            <p className="mt-2 text-sm text-stone-600">{item.description}</p>
-          </Link>
-        ))}
       </section>
     </div>
   );

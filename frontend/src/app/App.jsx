@@ -3,23 +3,61 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import Layout from './Layout';
 import HomePage from './HomePage';
 import PlaceholderPage from './PlaceholderPage';
+import { AuthProvider } from '../features/auth/AuthContext';
+import ProtectedRoute from '../features/auth/ProtectedRoute';
+import LoginPage from '../features/auth/LoginPage';
+import RegisterPage from '../features/auth/RegisterPage';
+import ProfilePage from '../features/auth/ProfilePage';
+import ManageContentPage from '../features/admin/ManageContentPage';
+import AdminPage from '../features/admin/AdminPage';
+import DestinationsPage from '../features/destinations/DestinationsPage';
+import DestinationDetailPage from '../features/destinations/DestinationDetailPage';
 
 const queryClient = new QueryClient();
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Layout />}>
-            <Route index element={<HomePage />} />
-            <Route path="destinations" element={<PlaceholderPage title="Destinations" />} />
-            <Route path="map" element={<PlaceholderPage title="Interactive Map" />} />
-            <Route path="accommodations" element={<PlaceholderPage title="Accommodations" />} />
-            <Route path="foods" element={<PlaceholderPage title="Traditional Foods" />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Layout />}>
+              <Route index element={<HomePage />} />
+              <Route path="destinations" element={<DestinationsPage />} />
+              <Route path="destinations/:slug" element={<DestinationDetailPage />} />
+              <Route path="map" element={<PlaceholderPage title="Interactive Map" />} />
+              <Route path="accommodations" element={<PlaceholderPage title="Accommodations" />} />
+              <Route path="foods" element={<PlaceholderPage title="Traditional Foods" />} />
+              <Route path="login" element={<LoginPage />} />
+              <Route path="register" element={<RegisterPage />} />
+              <Route
+                path="profile"
+                element={
+                  <ProtectedRoute>
+                    <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="manage"
+                element={
+                  <ProtectedRoute allowedRoles={['ContentManager', 'Admin']}>
+                    <ManageContentPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="admin"
+                element={
+                  <ProtectedRoute allowedRoles={['Admin']}>
+                    <AdminPage />
+                  </ProtectedRoute>
+                }
+              />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

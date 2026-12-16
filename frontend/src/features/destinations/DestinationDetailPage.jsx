@@ -1,0 +1,168 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router-dom';
+import { destinationsApi } from './destinationsApi';
+
+export default function DestinationDetailPage() {
+  const { slug } = useParams();
+  const [imageError, setImageError] = useState(false);
+
+  const { data: destination, isLoading, isError, error } = useQuery({
+    queryKey: ['destination', slug],
+    queryFn: () => destinationsApi.getBySlug(slug),
+    retry: false
+  });
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-10">
+        <p className="text-sm text-stone-600">Loading destination details...</p>
+      </div>
+    );
+  }
+
+  if (isError || !destination) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-12">
+        <div className="rounded-xl border border-stone-200 bg-white p-8">
+          <h1 className="text-2xl font-bold text-stone-900">Destination Not Found</h1>
+          <p className="mt-2 text-sm text-stone-600">
+            {error?.message || 'The requested destination is unavailable.'}
+          </p>
+          <Link
+            to="/destinations"
+            className="mt-6 inline-block rounded-lg bg-brand-green px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          >
+            Back to Destinations
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const cover = destination.images?.[0];
+  const osmDirectionsUrl = `https://www.openstreetmap.org/?mlat=${destination.latitude}&mlon=${destination.longitude}#map=13/${destination.latitude}/${destination.longitude}`;
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <Link to="/destinations" className="text-sm font-medium text-brand-green hover:underline">
+        Back to Destinations
+      </Link>
+
+      <article className="mt-4 overflow-hidden rounded-xl border border-stone-200 bg-white">
+        <div className="h-72 w-full bg-brand-green sm:h-96">
+          {cover && !imageError ? (
+            <img
+              src={cover.url}
+              alt={cover.altText || destination.name}
+              onError={() => setImageError(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col justify-end bg-brand-green p-8 text-white">
+              <span className="text-xs font-semibold uppercase tracking-wider text-brand-gold">
+                {destination.region}
+              </span>
+              <h2 className="mt-1 text-3xl font-bold">{destination.name}</h2>
+            </div>
+          )}
+        </div>
+
+        <div className="p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-wide">
+                <span className="rounded-md bg-brand-cream px-2.5 py-1 text-brand-earth">
+                  {destination.category}
+                </span>
+                <span className="text-stone-500">
+                  {destination.region}
+                  {destination.city ? ` - ${destination.city}` : ''}
+                </span>
+              </div>
+              <h1 className="mt-3 text-3xl font-bold text-stone-900">{destination.name}</h1>
+            </div>
+
+            <div className="rounded-lg bg-stone-50 px-4 py-2 text-right">
+              <p className="text-xs uppercase text-stone-500">Visitor Rating</p>
+              <p className="text-lg font-bold text-brand-green">
+                {Number(destination.averageRating).toFixed(1)} / 5.0
+              </p>
+              <p className="text-xs text-stone-500">{destination.reviewCount} reviews</p>
+            </div>
+          </div>
+
+          <p className="mt-4 text-base font-medium text-stone-700">{destination.summary}</p>
+          <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-stone-700">
+            {destination.description}
+          </p>
+
+          <div className="mt-8 grid gap-4 rounded-xl bg-stone-50 p-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <p className="text-xs font-medium uppercase text-stone-500">Best Time to Visit</p>
+              <p className="mt-1 text-sm font-semibold text-stone-900">
+                {destination.bestTimeToVisit}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium uppercase text-stone-500">Estimated Duration</p>
+              <p className="mt-1 text-sm font-semibold text-stone-900">
+                {destination.visitDurationHours ? `${destination.visitDurationHours} hours` : 'Flexible'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium uppercase text-stone-500">Elevation</p>
+              <p className="mt-1 text-sm font-semibold text-stone-900">
+                {destination.elevationM !== null && destination.elevationM !== undefined
+                  ? `${destination.elevationM} m`
+                  : 'Not specified'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium uppercase text-stone-500">Entry Fees</p>
+              <p className="mt-1 text-sm text-stone-800">
+                {destination.entryFeeInfo || 'Check locally at entrance'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium uppercase text-stone-500">Address</p>
+              <p className="mt-1 text-sm text-stone-800">
+                {destination.address || destination.city || destination.region}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium uppercase text-stone-500">Location</p>
+              <p className="mt-1 font-mono text-xs text-stone-700">
+                {destination.latitude.toFixed(4)}, {destination.longitude.toFixed(4)}
+              </p>
+              <a
+                href={osmDirectionsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 inline-block text-xs font-semibold text-brand-green hover:underline"
+              >
+                Open in OpenStreetMap
+              </a>
+            </div>
+          </div>
+
+          {destination.activities && destination.activities.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-lg font-semibold text-stone-900">Activities</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {destination.activities.map((activity) => (
+                  <span
+                    key={activity}
+                    className="rounded-full border border-stone-200 bg-brand-cream px-3 py-1 text-xs font-medium text-stone-800"
+                  >
+                    {activity}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </article>
+    </div>
+  );
+}
