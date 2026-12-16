@@ -20,5 +20,6 @@ export const destinationsApi = {
   getAdminById: (id) => apiClient.get(`/destinations/admin/${id}`),
   create: (payload) => apiClient.post('/destinations', payload),
   update: (id, payload) => apiClient.put(`/destinations/${id}`, payload),
+  updateStatus: (id, status) => apiClient.patch(`/destinations/${id}/status`, { status }),
   remove: (id) => apiClient.del(`/destinations/${id}`)
 };

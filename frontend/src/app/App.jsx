@@ -9,6 +9,8 @@ import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
 import ProfilePage from '../features/auth/ProfilePage';
 import ManageContentPage from '../features/admin/ManageContentPage';
+import CreateDestinationPage from '../features/admin/CreateDestinationPage';
+import EditDestinationPage from '../features/admin/EditDestinationPage';
 import AdminPage from '../features/admin/AdminPage';
 import DestinationsPage from '../features/destinations/DestinationsPage';
 import DestinationDetailPage from '../features/destinations/DestinationDetailPage';
@@ -43,6 +45,22 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['ContentManager', 'Admin']}>
                     <ManageContentPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="manage/destinations/new"
+                element={
+                  <ProtectedRoute allowedRoles={['ContentManager', 'Admin']}>
+                    <CreateDestinationPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="manage/destinations/:id/edit"
+                element={
+                  <ProtectedRoute allowedRoles={['ContentManager', 'Admin']}>
+                    <EditDestinationPage />
                   </ProtectedRoute>
                 }
               />

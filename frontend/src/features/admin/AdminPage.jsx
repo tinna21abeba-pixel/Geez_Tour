@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { apiClient } from '../../services/apiClient';
 import { useAuth } from '../auth/AuthContext';
 
@@ -23,10 +24,20 @@ export default function AdminPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
       <div className="rounded-xl border border-stone-200 bg-white p-8">
-        <h1 className="text-2xl font-bold text-brand-green">Admin Dashboard</h1>
-        <p className="mt-1 text-sm text-stone-600">
-          Role-restricted page for Admin users only. Manage user roles below.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-brand-green">Admin Dashboard</h1>
+            <p className="mt-1 text-sm text-stone-600">
+              Role-restricted page for Admin users only. Manage user roles below.
+            </p>
+          </div>
+          <Link
+            to="/manage"
+            className="rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+          >
+            Manage Destinations
+          </Link>
+        </div>
 
         {isLoading && <p className="mt-6 text-sm text-stone-600">Loading users...</p>}
         {isError && <p className="mt-6 text-sm text-red-700">{error.message}</p>}
