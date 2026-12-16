@@ -1,4 +1,5 @@
 using System.Text;
+using FluentValidation;
 using GeezTour.Api.Data;
 using GeezTour.Api.Models;
 using GeezTour.Api.Services;
@@ -75,8 +76,10 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IDestinationService, DestinationService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
