@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { resolveMediaUrl } from '../../services/apiClient';
 
 export default function DestinationCard({ destination }) {
   const [imageError, setImageError] = useState(false);
   const cover = destination.images?.[0];
+  const coverSrc = resolveMediaUrl(cover?.url);
 
   return (
     <Link
@@ -11,9 +13,9 @@ export default function DestinationCard({ destination }) {
       className="flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:border-brand-gold"
     >
       <div className="h-44 w-full bg-brand-green">
-        {cover && !imageError ? (
+        {coverSrc && !imageError ? (
           <img
-            src={cover.url}
+            src={coverSrc}
             alt={cover.altText || destination.name}
             loading="lazy"
             onError={() => setImageError(true)}

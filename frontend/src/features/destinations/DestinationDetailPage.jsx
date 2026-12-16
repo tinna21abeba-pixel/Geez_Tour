@@ -1,11 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { destinationsApi } from './destinationsApi';
+import { resolveMediaUrl } from '../../services/apiClient';
 
 export default function DestinationDetailPage() {
   const { slug } = useParams();
-  const [imageError, setImageError] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [failedImages, setFailedImages] = useState({});
+
+  useEffect(() => {
+    setActiveIndex(0);
+    setFailedImages({});
+  }, [slug]);
 
   const { data: destination, isLoading, isError, error } = useQuery({
     queryKey: ['destination', slug],
@@ -40,8 +47,19 @@ export default function DestinationDetailPage() {
     );
   }
 
-  const cover = destination.images?.[0];
+  const images = destination.images || [];
+  const safeIndex = images.length > 0 ? Math.min(activeIndex, images.length - 1) : 0;
+  const activeImage = images[safeIndex];
+  const activeSrc = resolveMediaUrl(activeImage?.url);
   const osmDirectionsUrl = `https://www.openstreetmap.org/?mlat=${destination.latitude}&mlon=${destination.longitude}#map=13/${destination.latitude}/${destination.longitude}`;
+
+  function showPrevious() {
+    setActiveIndex((prev) => (prev - 1 + images.length) % images.length);
+  }
+
+  function showNext() {
+    setActiveIndex((prev) => (prev + 1) % images.length);
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
@@ -50,12 +68,12 @@ export default function DestinationDetailPage() {
       </Link>
 
       <article className="mt-4 overflow-hidden rounded-xl border border-stone-200 bg-white">
-        <div className="h-72 w-full bg-brand-green sm:h-96">
-          {cover && !imageError ? (
+        <div className="relative h-72 w-full bg-brand-green sm:h-96">
+          {activeSrc && !failedImages[safeIndex] ? (
             <img
-              src={cover.url}
-              alt={cover.altText || destination.name}
-              onError={() => setImageError(true)}
+              src={activeSrc}
+              alt={activeImage.altText || destination.name}
+              onError={() => setFailedImages((prev) => ({ ...prev, [safeIndex]: true }))}
               className="h-full w-full object-cover"
             />
           ) : (
@@ -66,7 +84,68 @@ export default function DestinationDetailPage() {
               <h2 className="mt-1 text-3xl font-bold">{destination.name}</h2>
             </div>
           )}
+
+          {images.length > 1 && (
+            <div className="absolute inset-x-0 bottom-3 flex items-center justify-between px-4">
+              <button
+                type="button"
+                onClick={showPrevious}
+                className="rounded-lg bg-stone-900/75 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-900"
+              >
+                Previous
+              </button>
+              <span className="rounded-full bg-stone-900/75 px-3 py-1 text-xs font-medium text-white">
+                {safeIndex + 1} / {images.length}
+              </span>
+              <button
+                type="button"
+                onClick={showNext}
+                className="rounded-lg bg-stone-900/75 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-900"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
+
+        {activeImage?.altText && (
+          <div className="border-b border-stone-100 bg-stone-50 px-6 py-2 text-xs text-stone-600">
+            {activeImage.altText}
+          </div>
+        )}
+
+        {images.length > 1 && (
+          <div className="flex gap-3 overflow-x-auto border-b border-stone-200 bg-stone-50 p-4">
+            {images.map((image, index) => {
+              const thumbSrc = resolveMediaUrl(image.url);
+              const isSelected = index === safeIndex;
+
+              return (
+                <button
+                  key={`${image.url}-${index}`}
+                  type="button"
+                  onClick={() => setActiveIndex(index)}
+                  className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 ${
+                    isSelected ? 'border-brand-gold' : 'border-transparent opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  {thumbSrc && !failedImages[index] ? (
+                    <img
+                      src={thumbSrc}
+                      alt={image.altText || destination.name}
+                      onError={() => setFailedImages((prev) => ({ ...prev, [index]: true }))}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-brand-green text-xs text-white">
+                      Photo {index + 1}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4">

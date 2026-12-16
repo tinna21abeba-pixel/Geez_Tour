@@ -9,6 +9,16 @@ function notifyListeners(auth) {
   listeners.forEach((listener) => listener(auth));
 }
 
+export function resolveMediaUrl(url) {
+  if (!url) {
+    return '';
+  }
+  if (url.startsWith('/')) {
+    return `${API_ORIGIN}${url}`;
+  }
+  return url;
+}
+
 export const authStorage = {
   get() {
     try {
@@ -82,8 +92,9 @@ async function refreshAccessToken() {
 
 async function request(path, options = {}, allowRefresh = true) {
   const auth = authStorage.get();
+  const isFormData = options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers || {})
   };
 
@@ -119,8 +130,9 @@ async function request(path, options = {}, allowRefresh = true) {
 export const apiClient = {
   get: (path) => request(path),
   post: (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) }),
+  postForm: (path, formData) => request(path, { method: 'POST', body: formData }),
   put: (path, body) => request(path, { method: 'PUT', body: JSON.stringify(body) }),
-  patch: (path, body) => request(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  patch: (path, body) => request(path, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
   del: (path) => request(path, { method: 'DELETE' }),
   getHealth: async () => {
     const response = await fetch(`${API_ORIGIN}/health`);

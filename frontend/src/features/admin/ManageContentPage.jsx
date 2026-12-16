@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { apiClient } from '../../services/apiClient';
+import { apiClient, resolveMediaUrl } from '../../services/apiClient';
 import { destinationsApi } from '../destinations/destinationsApi';
+import { mediaApi } from '../destinations/mediaApi';
 
 const EMPTY_FORM = {
   name: '',
@@ -28,6 +29,11 @@ const EMPTY_FORM = {
 export default function ManageContentPage() {
   const queryClient = useQueryClient();
   const [editingId, setEditingId] = useState(null);
+  const [mediaTarget, setMediaTarget] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [altText, setAltText] = useState('');
+  const [isCover, setIsCover] = useState(false);
+  const [mediaError, setMediaError] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState('');
 
@@ -51,14 +57,21 @@ export default function ManageContentPage() {
     queryFn: () => destinationsApi.getAdminDestinations({ page: 1, pageSize: 50 })
   });
 
+  const { data: mediaList = [], isLoading: mediaLoading } = useQuery({
+    queryKey: ['destination-media', mediaTarget?.id],
+    queryFn: () => mediaApi.getByOwner('Destination', mediaTarget.id),
+    enabled: Boolean(mediaTarget?.id)
+  });
+
   const saveMutation = useMutation({
     mutationFn: (payload) =>
       editingId
         ? destinationsApi.update(editingId, payload)
         : destinationsApi.create(payload),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['admin-destinations'] });
       queryClient.invalidateQueries({ queryKey: ['destinations'] });
+      setMediaTarget({ id: saved.id, name: saved.name });
       resetForm();
     },
     onError: (err) => {
@@ -68,7 +81,51 @@ export default function ManageContentPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id) => destinationsApi.remove(id),
+    onSuccess: (_, deletedId) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-destinations'] });
+      queryClient.invalidateQueries({ queryKey: ['destinations'] });
+      if (mediaTarget?.id === deletedId) {
+        setMediaTarget(null);
+      }
+    }
+  });
+
+  const uploadMediaMutation = useMutation({
+    mutationFn: () =>
+      mediaApi.upload({
+        file: selectedFile,
+        ownerType: 'Destination',
+        ownerId: mediaTarget.id,
+        altText,
+        isCover
+      }),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['destination-media', mediaTarget?.id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-destinations'] });
+      queryClient.invalidateQueries({ queryKey: ['destinations'] });
+      setSelectedFile(null);
+      setAltText('');
+      setIsCover(false);
+      setMediaError('');
+    },
+    onError: (err) => {
+      setMediaError(err.message || 'Failed to upload image.');
+    }
+  });
+
+  const setCoverMutation = useMutation({
+    mutationFn: (mediaId) => mediaApi.setCover(mediaId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['destination-media', mediaTarget?.id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-destinations'] });
+      queryClient.invalidateQueries({ queryKey: ['destinations'] });
+    }
+  });
+
+  const deleteMediaMutation = useMutation({
+    mutationFn: (mediaId) => mediaApi.remove(mediaId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['destination-media', mediaTarget?.id] });
       queryClient.invalidateQueries({ queryKey: ['admin-destinations'] });
       queryClient.invalidateQueries({ queryKey: ['destinations'] });
     }
@@ -84,6 +141,7 @@ export default function ManageContentPage() {
     setFormError('');
     const detail = await destinationsApi.getAdminById(id);
     setEditingId(detail.id);
+    setMediaTarget({ id: detail.id, name: detail.name });
     setForm({
       name: detail.name,
       slug: detail.slug,
@@ -137,6 +195,16 @@ export default function ManageContentPage() {
     saveMutation.mutate(payload);
   }
 
+  function handleUploadSubmit(event) {
+    event.preventDefault();
+    setMediaError('');
+    if (!selectedFile) {
+      setMediaError('Please select an image file first.');
+      return;
+    }
+    uploadMediaMutation.mutate();
+  }
+
   const destinations = destinationsPage?.items || [];
 
   return (
@@ -144,7 +212,7 @@ export default function ManageContentPage() {
       <div className="rounded-xl border border-stone-200 bg-white p-8">
         <h1 className="text-2xl font-bold text-brand-green">Content Management</h1>
         <p className="mt-1 text-sm text-stone-600">
-          Create, edit, publish, or remove destinations (ContentManager and Admin).
+          Create, edit, publish, or remove destinations and manage their image galleries.
         </p>
 
         {overview && (
@@ -166,6 +234,118 @@ export default function ManageContentPage() {
           </div>
         )}
       </div>
+
+      {mediaTarget && (
+        <div className="rounded-xl border border-stone-200 bg-white p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold text-stone-900">
+                Media Gallery: {mediaTarget.name}
+              </h2>
+              <p className="text-sm text-stone-600">
+                Upload JPG, PNG, or WebP images up to 5 MB (automatically resized when Cloudinary is configured).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMediaTarget(null)}
+              className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700"
+            >
+              Close Gallery
+            </button>
+          </div>
+
+          {mediaError && (
+            <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {mediaError}
+            </div>
+          )}
+
+          <form onSubmit={handleUploadSubmit} className="mt-6 grid gap-4 rounded-lg bg-stone-50 p-4 sm:grid-cols-4">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium uppercase text-stone-600">Image File</label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                className="mt-1 block w-full text-sm text-stone-700"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium uppercase text-stone-600">Alt Text</label>
+              <input
+                type="text"
+                value={altText}
+                onChange={(e) => setAltText(e.target.value)}
+                placeholder="Describe this photo"
+                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm"
+              />
+            </div>
+
+            <div className="flex flex-col justify-between gap-2">
+              <label className="flex items-center gap-2 text-xs font-medium text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={isCover}
+                  onChange={(e) => setIsCover(e.target.checked)}
+                />
+                Set as cover image
+              </label>
+              <button
+                type="submit"
+                disabled={uploadMediaMutation.isPending}
+                className="rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {uploadMediaMutation.isPending ? 'Uploading...' : 'Upload Photo'}
+              </button>
+            </div>
+          </form>
+
+          {mediaLoading ? (
+            <p className="mt-6 text-sm text-stone-600">Loading photos...</p>
+          ) : mediaList.length === 0 ? (
+            <p className="mt-6 text-sm text-stone-600">No photos uploaded for this destination yet.</p>
+          ) : (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {mediaList.map((item) => (
+                <div key={item.id} className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+                  <img
+                    src={resolveMediaUrl(item.url)}
+                    alt={item.altText || mediaTarget.name}
+                    className="h-40 w-full object-cover"
+                  />
+                  <div className="p-3 text-xs">
+                    <p className="truncate font-medium text-stone-900">{item.altText || 'Destination photo'}</p>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      {item.isCover ? (
+                        <span className="rounded bg-brand-cream px-2 py-0.5 font-semibold text-brand-green">
+                          Cover
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setCoverMutation.mutate(item.id)}
+                          className="font-semibold text-brand-green hover:underline"
+                        >
+                          Set Cover
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => deleteMediaMutation.mutate(item.id)}
+                        className="font-semibold text-red-700 hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="rounded-xl border border-stone-200 bg-white p-8">
         <div className="flex items-center justify-between gap-4">
@@ -414,7 +594,14 @@ export default function ManageContentPage() {
                     <td className="py-3 pr-4 text-stone-700">{item.category}</td>
                     <td className="py-3 pr-4 text-stone-700">{item.region}</td>
                     <td className="py-3 pr-4 font-medium text-stone-700">{item.status}</td>
-                    <td className="flex gap-3 py-3">
+                    <td className="flex flex-wrap gap-3 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setMediaTarget({ id: item.id, name: item.name })}
+                        className="font-medium text-brand-earth hover:underline"
+                      >
+                        Photos ({item.images?.length || 0})
+                      </button>
                       <button
                         type="button"
                         onClick={() => startEdit(item.id)}
