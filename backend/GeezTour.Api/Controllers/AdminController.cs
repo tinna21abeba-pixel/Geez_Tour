@@ -1,3 +1,4 @@
+using GeezTour.Api.Data;
 using GeezTour.Api.DTOs.Admin;
 using GeezTour.Api.DTOs.Auth;
 using GeezTour.Api.Models;
@@ -13,10 +14,12 @@ namespace GeezTour.Api.Controllers;
 public class AdminController : ControllerBase
 {
     private readonly UserManager<AppUser> _userManager;
+    private readonly AppDbContext _dbContext;
 
-    public AdminController(UserManager<AppUser> userManager)
+    public AdminController(UserManager<AppUser> userManager, AppDbContext dbContext)
     {
         _userManager = userManager;
+        _dbContext = dbContext;
     }
 
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.ContentManager}")]
@@ -27,9 +30,18 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> GetOverviewAsync(CancellationToken cancellationToken)
     {
         var userCount = await _userManager.Users.CountAsync(u => !u.IsDeleted, cancellationToken);
+        var publishedDestinations = await _dbContext.Destinations.CountAsync(d => d.Status == DestinationStatus.Published, cancellationToken);
+        var draftDestinations = await _dbContext.Destinations.CountAsync(d => d.Status == DestinationStatus.Draft, cancellationToken);
+        var archivedDestinations = await _dbContext.Destinations.CountAsync(d => d.Status == DestinationStatus.Archived, cancellationToken);
+        var totalMedia = await _dbContext.Media.CountAsync(cancellationToken);
+
         return Ok(new
         {
             totalUsers = userCount,
+            publishedDestinations,
+            draftDestinations,
+            archivedDestinations,
+            totalMedia,
             roles = AppRoles.All,
             timestamp = DateTime.UtcNow
         });

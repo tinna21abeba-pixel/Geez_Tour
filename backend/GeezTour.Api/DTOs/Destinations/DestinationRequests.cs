@@ -6,6 +6,7 @@ public class DestinationQueryParameters
     public string? Category { get; set; }
     public string? Region { get; set; }
     public string? Season { get; set; }
+    public string? Status { get; set; }
     public string? Sort { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 9;
@@ -35,4 +36,9 @@ public class CreateDestinationRequest
 
 public class UpdateDestinationRequest : CreateDestinationRequest
 {
+}
+
+public class UpdateDestinationStatusRequest
+{
+    public string Status { get; set; } = string.Empty;
 }

@@ -15,15 +15,18 @@ public class DestinationsController : ControllerBase
     private readonly IDestinationService _destinationService;
     private readonly IValidator<CreateDestinationRequest> _createValidator;
     private readonly IValidator<UpdateDestinationRequest> _updateValidator;
+    private readonly IValidator<UpdateDestinationStatusRequest> _statusValidator;
 
     public DestinationsController(
         IDestinationService destinationService,
         IValidator<CreateDestinationRequest> createValidator,
-        IValidator<UpdateDestinationRequest> updateValidator)
+        IValidator<UpdateDestinationRequest> updateValidator,
+        IValidator<UpdateDestinationStatusRequest> statusValidator)
     {
         _destinationService = destinationService;
         _createValidator = createValidator;
         _updateValidator = updateValidator;
+        _statusValidator = statusValidator;
     }
 
     [AllowAnonymous]
@@ -130,6 +133,35 @@ public class DestinationsController : ControllerBase
         }
 
         var result = await _destinationService.UpdateAsync(id, request, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return Problem(detail: result.ErrorMessage, statusCode: result.StatusCode);
+        }
+
+        return Ok(result.Data);
+    }
+
+    [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.ContentManager}")]
+    [HttpPatch("{id:guid}/status")]
+    [ProducesResponseType(typeof(DestinationDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateStatusAsync(
+        Guid id,
+        [FromBody] UpdateDestinationStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var validation = await _statusValidator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+        {
+            foreach (var error in validation.Errors)
+            {
+                ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
+            }
+            return ValidationProblem(ModelState);
+        }
+
+        var result = await _destinationService.UpdateStatusAsync(id, request.Status, cancellationToken);
         if (!result.Succeeded)
         {
             return Problem(detail: result.ErrorMessage, statusCode: result.StatusCode);

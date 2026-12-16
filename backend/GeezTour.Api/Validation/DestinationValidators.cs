@@ -75,3 +75,16 @@ public class UpdateDestinationRequestValidator : AbstractValidator<UpdateDestina
         Include(new CreateDestinationRequestValidator());
     }
 }
+
+public class UpdateDestinationStatusRequestValidator : AbstractValidator<UpdateDestinationStatusRequest>
+{
+    private static readonly string[] AllowedStatuses = Enum.GetNames<DestinationStatus>();
+
+    public UpdateDestinationStatusRequestValidator()
+    {
+        RuleFor(x => x.Status)
+            .NotEmpty()
+            .Must(status => AllowedStatuses.Contains(status, StringComparer.OrdinalIgnoreCase))
+            .WithMessage($"Status must be one of: {string.Join(", ", AllowedStatuses)}.");
+    }
+}

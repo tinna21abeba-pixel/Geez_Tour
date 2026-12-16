@@ -229,6 +229,25 @@ public partial class DestinationService : IDestinationService
         return ServiceResult<DestinationDetailDto>.Success(StatusCodes.Status200OK, updated!);
     }
 
+    public async Task<ServiceResult<DestinationDetailDto>> UpdateStatusAsync(
+        Guid id,
+        string status,
+        CancellationToken cancellationToken)
+    {
+        var destination = await _dbContext.Destinations.FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+        if (destination is null)
+        {
+            return ServiceResult<DestinationDetailDto>.Failure(StatusCodes.Status404NotFound, "Destination not found.");
+        }
+
+        destination.Status = Enum.Parse<DestinationStatus>(status, ignoreCase: true);
+        destination.UpdatedAt = DateTime.UtcNow;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var updated = await GetByIdForAdminAsync(destination.Id, cancellationToken);
+        return ServiceResult<DestinationDetailDto>.Success(StatusCodes.Status200OK, updated!);
+    }
+
     public async Task<ServiceResult<bool>> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var destination = await _dbContext.Destinations.FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
@@ -261,6 +280,11 @@ public partial class DestinationService : IDestinationService
         if (publishedOnly)
         {
             itemsQuery = itemsQuery.Where(d => d.Status == DestinationStatus.Published);
+        }
+        else if (!string.IsNullOrWhiteSpace(query.Status) &&
+                 Enum.TryParse<DestinationStatus>(query.Status.Trim(), ignoreCase: true, out var statusFilter))
+        {
+            itemsQuery = itemsQuery.Where(d => d.Status == statusFilter);
         }
 
         if (!string.IsNullOrWhiteSpace(query.Search))

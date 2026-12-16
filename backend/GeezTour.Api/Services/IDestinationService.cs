@@ -20,5 +20,6 @@ public interface IDestinationService
     Task<DestinationDetailDto?> GetByIdForAdminAsync(Guid id, CancellationToken cancellationToken);
     Task<ServiceResult<DestinationDetailDto>> CreateAsync(CreateDestinationRequest request, CancellationToken cancellationToken);
     Task<ServiceResult<DestinationDetailDto>> UpdateAsync(Guid id, UpdateDestinationRequest request, CancellationToken cancellationToken);
+    Task<ServiceResult<DestinationDetailDto>> UpdateStatusAsync(Guid id, string status, CancellationToken cancellationToken);
     Task<ServiceResult<bool>> DeleteAsync(Guid id, CancellationToken cancellationToken);
 }
