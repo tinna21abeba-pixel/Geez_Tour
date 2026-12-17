@@ -508,6 +508,36 @@ namespace GeezTour.Api.Data.Migrations
                     b.ToTable("facilities", (string)null);
                 });
 
+            modelBuilder.Entity("GeezTour.Api.Models.Favorite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "TargetType", "TargetId")
+                        .IsUnique();
+
+                    b.ToTable("favorites", (string)null);
+                });
+
             modelBuilder.Entity("GeezTour.Api.Models.Food", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1026,6 +1056,17 @@ namespace GeezTour.Api.Data.Migrations
                     b.Navigation("Destination");
 
                     b.Navigation("Food");
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.Favorite", b =>
+                {
+                    b.HasOne("GeezTour.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("GeezTour.Api.Models.FoodDietaryTag", b =>

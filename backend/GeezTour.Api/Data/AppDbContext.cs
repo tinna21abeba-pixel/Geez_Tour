@@ -26,6 +26,7 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     public DbSet<DestinationFood> DestinationFoods => Set<DestinationFood>();
     public DbSet<RestaurantCuisine> RestaurantCuisines => Set<RestaurantCuisine>();
     public DbSet<RestaurantFood> RestaurantFoods => Set<RestaurantFood>();
+    public DbSet<Favorite> Favorites => Set<Favorite>();
     public DbSet<Media> Media => Set<Media>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -318,6 +319,20 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasQueryFilter(rf => !rf.Restaurant.IsDeleted && !rf.Food.IsDeleted);
+        });
+
+        builder.Entity<Favorite>(entity =>
+        {
+            entity.ToTable("favorites");
+            entity.HasKey(f => f.Id);
+            entity.Property(f => f.TargetType).HasConversion<string>().HasMaxLength(30).IsRequired();
+            entity.HasIndex(f => new { f.UserId, f.TargetType, f.TargetId }).IsUnique();
+            entity.HasIndex(f => f.UserId);
+
+            entity.HasOne(f => f.User)
+                .WithMany()
+                .HasForeignKey(f => f.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
