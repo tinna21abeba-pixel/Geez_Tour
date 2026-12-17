@@ -6,6 +6,7 @@ const publicNavItems = [
   { to: '/destinations', label: 'Destinations' },
   { to: '/map', label: 'Map' },
   { to: '/accommodations', label: 'Accommodations' },
+  { to: '/restaurants', label: 'Restaurants' },
   { to: '/foods', label: 'Foods' }
 ];
 

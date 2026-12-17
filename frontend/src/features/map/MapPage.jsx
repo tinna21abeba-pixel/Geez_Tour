@@ -54,6 +54,26 @@ function MapViewportSync({ onBoundsChange, onMapClick, pickPointMode, focusCente
   return null;
 }
 
+function getPlaceDetailPath(place) {
+  if (place.type === 'accommodation') {
+    return `/accommodations/${place.slug}`;
+  }
+  if (place.type === 'restaurant') {
+    return `/restaurants/${place.slug}`;
+  }
+  return `/destinations/${place.slug}`;
+}
+
+function getPlaceTypeLabel(place) {
+  if (place.type === 'accommodation') {
+    return 'Accommodation';
+  }
+  if (place.type === 'restaurant') {
+    return 'Restaurant';
+  }
+  return 'Attraction';
+}
+
 export default function MapPage() {
   const [searchParams] = useSearchParams();
   const initialDestId = searchParams.get('destinationId') || '';
@@ -409,7 +429,7 @@ export default function MapPage() {
           {selectedPlace && (
             <div className="mt-3 rounded-lg border border-brand-gold bg-brand-cream p-3 text-xs">
               <p className="font-semibold uppercase text-brand-earth">
-                {selectedPlace.type === 'accommodation' ? 'Accommodation' : 'Attraction'} · {selectedPlace.category} - {selectedPlace.region}
+                {getPlaceTypeLabel(selectedPlace)} · {selectedPlace.category} - {selectedPlace.region}
               </p>
               <p className="mt-1 text-sm font-bold text-stone-900">{selectedPlace.name}</p>
               <p className="mt-1 text-stone-600">{selectedPlace.summary}</p>
@@ -418,9 +438,14 @@ export default function MapPage() {
                   {selectedPlace.priceMin} - {selectedPlace.priceMax} {selectedPlace.currency} / night
                 </p>
               )}
+              {selectedPlace.type === 'restaurant' && selectedPlace.priceLevel && (
+                <p className="mt-1 font-semibold text-brand-green">
+                  Price: {'$'.repeat(selectedPlace.priceLevel)}
+                </p>
+              )}
               <div className="mt-2 flex flex-wrap gap-3 font-semibold">
                 <Link
-                  to={selectedPlace.type === 'accommodation' ? `/accommodations/${selectedPlace.slug}` : `/destinations/${selectedPlace.slug}`}
+                  to={getPlaceDetailPath(selectedPlace)}
                   className="text-brand-green hover:underline"
                 >
                   View Details
@@ -483,16 +508,21 @@ export default function MapPage() {
                     )}
                   </div>
                   <p className="mt-0.5 text-xs text-stone-500">
-                    {place.type === 'accommodation' ? 'Accommodation' : 'Attraction'} · {place.category} - {place.region}
+                    {getPlaceTypeLabel(place)} · {place.category} - {place.region}
                   </p>
                   {place.type === 'accommodation' && place.priceMin !== null && place.priceMin !== undefined && (
                     <p className="mt-0.5 text-xs font-medium text-brand-earth">
                       {place.priceMin} - {place.priceMax} {place.currency} / night
                     </p>
                   )}
+                  {place.type === 'restaurant' && place.priceLevel && (
+                    <p className="mt-0.5 text-xs font-medium text-brand-earth">
+                      Price: {'$'.repeat(place.priceLevel)}
+                    </p>
+                  )}
                   <div className="mt-2 flex gap-3 text-xs font-semibold">
                     <Link
-                      to={place.type === 'accommodation' ? `/accommodations/${place.slug}` : `/destinations/${place.slug}`}
+                      to={getPlaceDetailPath(place)}
                       className="text-brand-green hover:underline"
                     >
                       Details

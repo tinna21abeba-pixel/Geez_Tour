@@ -29,12 +29,21 @@ function buildPopupHtml(place) {
   const detailPath =
     place.type === 'accommodation'
       ? `/accommodations/${encodeURIComponent(place.slug)}`
-      : `/destinations/${encodeURIComponent(place.slug)}`;
-  const typeLabel = place.type === 'accommodation' ? 'Accommodation' : 'Attraction';
+      : place.type === 'restaurant'
+        ? `/restaurants/${encodeURIComponent(place.slug)}`
+        : `/destinations/${encodeURIComponent(place.slug)}`;
+  const typeLabel =
+    place.type === 'accommodation'
+      ? 'Accommodation'
+      : place.type === 'restaurant'
+        ? 'Restaurant'
+        : 'Attraction';
   const priceLine =
     place.type === 'accommodation' && place.priceMin !== null && place.priceMin !== undefined
       ? `<p style="margin:4px 0;font-size:12px;font-weight:600;color:#8C4A27;">${place.priceMin} - ${place.priceMax} ${escapeHtml(place.currency || 'USD')} / night</p>`
-      : '';
+      : place.type === 'restaurant' && place.priceLevel
+        ? `<p style="margin:4px 0;font-size:12px;font-weight:600;color:#8C4A27;">Price: ${'$'.repeat(place.priceLevel)}</p>`
+        : '';
   const distanceLine =
     place.distanceKm !== null && place.distanceKm !== undefined
       ? `<p style="margin:4px 0;font-size:12px;font-weight:600;color:#1B4332;">Distance: ${place.distanceKm} km</p>`

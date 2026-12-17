@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { MapContainer, TileLayer } from 'react-leaflet';
 import { destinationsApi } from './destinationsApi';
+import { foodsApi } from '../foods/foodsApi';
 import { mapApi } from '../map/mapApi';
 import MarkerClusterLayer from '../map/MarkerClusterLayer';
 import { resolveMediaUrl } from '../../services/apiClient';
@@ -36,6 +37,20 @@ export default function DestinationDetailPage() {
     queryFn: () => mapApi.getNearbyByDestination(destination.id, { type: 'accommodation', radiusKm: 25 }),
     enabled: Boolean(destination?.id)
   });
+
+  const { data: nearbyRestaurants = [] } = useQuery({
+    queryKey: ['destination-nearby-restaurants', destination?.id],
+    queryFn: () => mapApi.getNearbyByDestination(destination.id, { type: 'restaurant', radiusKm: 25 }),
+    enabled: Boolean(destination?.id)
+  });
+
+  const { data: destinationFoods } = useQuery({
+    queryKey: ['destination-foods', destination?.slug],
+    queryFn: () => foodsApi.getFoods({ destination: destination.slug, page: 1, pageSize: 6 }),
+    enabled: Boolean(destination?.slug)
+  });
+
+  const linkedFoods = destinationFoods?.items || [];
 
   if (isLoading) {
     return (
@@ -330,6 +345,66 @@ export default function DestinationDetailPage() {
                         {place.priceMin} - {place.priceMax} {place.currency} / night
                       </p>
                     )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {nearbyRestaurants.length > 0 && (
+            <div className="mt-8">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-lg font-semibold text-stone-900">Nearby Restaurants</h2>
+                <Link
+                  to={`/restaurants?destination=${destination.slug}`}
+                  className="text-xs font-semibold text-brand-green hover:underline"
+                >
+                  View all restaurants
+                </Link>
+              </div>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {nearbyRestaurants.map((place) => (
+                  <Link
+                    key={place.id}
+                    to={`/restaurants/${place.slug}`}
+                    className="rounded-lg border border-stone-200 p-4 hover:border-brand-gold"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold uppercase text-brand-earth">{place.category}</span>
+                      <span className="font-semibold text-brand-green">{place.distanceKm} km away</span>
+                    </div>
+                    <p className="mt-1 font-bold text-stone-900">{place.name}</p>
+                    {place.priceLevel && (
+                      <p className="mt-1 text-xs font-medium text-stone-600">
+                        Price: {'$'.repeat(place.priceLevel)}
+                      </p>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {linkedFoods.length > 0 && (
+            <div className="mt-8">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-lg font-semibold text-stone-900">Traditional Foods to Try</h2>
+                <Link
+                  to={`/foods?destination=${destination.slug}`}
+                  className="text-xs font-semibold text-brand-green hover:underline"
+                >
+                  Explore all foods
+                </Link>
+              </div>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {linkedFoods.map((food) => (
+                  <Link
+                    key={food.id}
+                    to={`/foods/${food.slug}`}
+                    className="rounded-lg border border-stone-200 p-4 hover:border-brand-gold"
+                  >
+                    <p className="font-bold text-stone-900">{food.name}</p>
+                    <p className="mt-1 line-clamp-2 text-xs text-stone-600">{food.description}</p>
                   </Link>
                 ))}
               </div>
