@@ -12,13 +12,19 @@ public class LookupsController : ControllerBase
 {
     private readonly IDestinationService _destinationService;
     private readonly IAccommodationService _accommodationService;
+    private readonly IFoodService _foodService;
+    private readonly IRestaurantService _restaurantService;
 
     public LookupsController(
         IDestinationService destinationService,
-        IAccommodationService accommodationService)
+        IAccommodationService accommodationService,
+        IFoodService foodService,
+        IRestaurantService restaurantService)
     {
         _destinationService = destinationService;
         _accommodationService = accommodationService;
+        _foodService = foodService;
+        _restaurantService = restaurantService;
     }
 
     [HttpGet("regions")]
@@ -43,5 +49,21 @@ public class LookupsController : ControllerBase
     {
         var facilities = await _accommodationService.GetFacilitiesAsync(cancellationToken);
         return Ok(facilities);
+    }
+
+    [HttpGet("cuisines")]
+    [ProducesResponseType(typeof(IReadOnlyList<LookupItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<LookupItemDto>>> GetCuisinesAsync(CancellationToken cancellationToken)
+    {
+        var cuisines = await _restaurantService.GetCuisinesAsync(cancellationToken);
+        return Ok(cuisines);
+    }
+
+    [HttpGet("dietary-tags")]
+    [ProducesResponseType(typeof(IReadOnlyList<LookupItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<LookupItemDto>>> GetDietaryTagsAsync(CancellationToken cancellationToken)
+    {
+        var tags = await _foodService.GetDietaryTagsAsync(cancellationToken);
+        return Ok(tags);
     }
 }

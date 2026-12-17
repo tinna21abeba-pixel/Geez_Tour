@@ -272,6 +272,42 @@ namespace GeezTour.Api.Data.Migrations
                     b.ToTable("categories", (string)null);
                 });
 
+            modelBuilder.Entity("GeezTour.Api.Models.Cuisine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("cuisines", (string)null);
+                });
+
             modelBuilder.Entity("GeezTour.Api.Models.Destination", b =>
                 {
                     b.Property<Guid>("Id")
@@ -385,6 +421,57 @@ namespace GeezTour.Api.Data.Migrations
                     b.ToTable("destinations", (string)null);
                 });
 
+            modelBuilder.Entity("GeezTour.Api.Models.DestinationFood", b =>
+                {
+                    b.Property<Guid>("DestinationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FoodId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DestinationId", "FoodId");
+
+                    b.HasIndex("FoodId");
+
+                    b.ToTable("destination_foods", (string)null);
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.DietaryTag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("dietary_tags", (string)null);
+                });
+
             modelBuilder.Entity("GeezTour.Api.Models.Facility", b =>
                 {
                     b.Property<Guid>("Id")
@@ -419,6 +506,87 @@ namespace GeezTour.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("facilities", (string)null);
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.Food", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CoverImageAlt")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("CoverImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CulturalBackground")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<List<string>>("Ingredients")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsFastingFriendly")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsVegetarian")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("foods", (string)null);
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.FoodDietaryTag", b =>
+                {
+                    b.Property<Guid>("FoodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DietaryTagId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("FoodId", "DietaryTagId");
+
+                    b.HasIndex("DietaryTagId");
+
+                    b.ToTable("food_dietary_tags", (string)null);
                 });
 
             modelBuilder.Entity("GeezTour.Api.Models.Media", b =>
@@ -538,6 +706,128 @@ namespace GeezTour.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("regions", (string)null);
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.Restaurant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<decimal>("AverageRating")
+                        .HasColumnType("numeric(2,1)");
+
+                    b.Property<string>("CoverImageAlt")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("CoverImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("DestinationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<Point>("Location")
+                        .IsRequired()
+                        .HasColumnType("geography(Point, 4326)");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("OpeningHoursJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("opening_hours");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<short>("PriceLevel")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("ReviewCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinationId");
+
+                    b.HasIndex("Location");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Location"), "gist");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "PriceLevel");
+
+                    b.ToTable("restaurants", (string)null);
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.RestaurantCuisine", b =>
+                {
+                    b.Property<Guid>("RestaurantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CuisineId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("RestaurantId", "CuisineId");
+
+                    b.HasIndex("CuisineId");
+
+                    b.ToTable("restaurant_cuisines", (string)null);
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.RestaurantFood", b =>
+                {
+                    b.Property<Guid>("RestaurantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FoodId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("RestaurantId", "FoodId");
+
+                    b.HasIndex("FoodId");
+
+                    b.ToTable("restaurant_foods", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
@@ -719,6 +1009,44 @@ namespace GeezTour.Api.Data.Migrations
                     b.Navigation("Region");
                 });
 
+            modelBuilder.Entity("GeezTour.Api.Models.DestinationFood", b =>
+                {
+                    b.HasOne("GeezTour.Api.Models.Destination", "Destination")
+                        .WithMany()
+                        .HasForeignKey("DestinationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GeezTour.Api.Models.Food", "Food")
+                        .WithMany("DestinationFoods")
+                        .HasForeignKey("FoodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Destination");
+
+                    b.Navigation("Food");
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.FoodDietaryTag", b =>
+                {
+                    b.HasOne("GeezTour.Api.Models.DietaryTag", "DietaryTag")
+                        .WithMany("FoodDietaryTags")
+                        .HasForeignKey("DietaryTagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GeezTour.Api.Models.Food", "Food")
+                        .WithMany("FoodDietaryTags")
+                        .HasForeignKey("FoodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DietaryTag");
+
+                    b.Navigation("Food");
+                });
+
             modelBuilder.Entity("GeezTour.Api.Models.RefreshToken", b =>
                 {
                     b.HasOne("GeezTour.Api.Models.AppUser", "User")
@@ -728,6 +1056,55 @@ namespace GeezTour.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.Restaurant", b =>
+                {
+                    b.HasOne("GeezTour.Api.Models.Destination", "Destination")
+                        .WithMany()
+                        .HasForeignKey("DestinationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Destination");
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.RestaurantCuisine", b =>
+                {
+                    b.HasOne("GeezTour.Api.Models.Cuisine", "Cuisine")
+                        .WithMany("RestaurantCuisines")
+                        .HasForeignKey("CuisineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GeezTour.Api.Models.Restaurant", "Restaurant")
+                        .WithMany("RestaurantCuisines")
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cuisine");
+
+                    b.Navigation("Restaurant");
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.RestaurantFood", b =>
+                {
+                    b.HasOne("GeezTour.Api.Models.Food", "Food")
+                        .WithMany("RestaurantFoods")
+                        .HasForeignKey("FoodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GeezTour.Api.Models.Restaurant", "Restaurant")
+                        .WithMany("RestaurantFoods")
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Food");
+
+                    b.Navigation("Restaurant");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -796,14 +1173,40 @@ namespace GeezTour.Api.Data.Migrations
                     b.Navigation("Destinations");
                 });
 
+            modelBuilder.Entity("GeezTour.Api.Models.Cuisine", b =>
+                {
+                    b.Navigation("RestaurantCuisines");
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.DietaryTag", b =>
+                {
+                    b.Navigation("FoodDietaryTags");
+                });
+
             modelBuilder.Entity("GeezTour.Api.Models.Facility", b =>
                 {
                     b.Navigation("AccommodationFacilities");
                 });
 
+            modelBuilder.Entity("GeezTour.Api.Models.Food", b =>
+                {
+                    b.Navigation("DestinationFoods");
+
+                    b.Navigation("FoodDietaryTags");
+
+                    b.Navigation("RestaurantFoods");
+                });
+
             modelBuilder.Entity("GeezTour.Api.Models.Region", b =>
                 {
                     b.Navigation("Destinations");
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.Restaurant", b =>
+                {
+                    b.Navigation("RestaurantCuisines");
+
+                    b.Navigation("RestaurantFoods");
                 });
 #pragma warning restore 612, 618
         }

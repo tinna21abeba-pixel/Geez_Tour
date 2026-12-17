@@ -18,6 +18,14 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<Accommodation> Accommodations => Set<Accommodation>();
     public DbSet<AccommodationFacility> AccommodationFacilities => Set<AccommodationFacility>();
+    public DbSet<Cuisine> Cuisines => Set<Cuisine>();
+    public DbSet<DietaryTag> DietaryTags => Set<DietaryTag>();
+    public DbSet<Food> Foods => Set<Food>();
+    public DbSet<Restaurant> Restaurants => Set<Restaurant>();
+    public DbSet<FoodDietaryTag> FoodDietaryTags => Set<FoodDietaryTag>();
+    public DbSet<DestinationFood> DestinationFoods => Set<DestinationFood>();
+    public DbSet<RestaurantCuisine> RestaurantCuisines => Set<RestaurantCuisine>();
+    public DbSet<RestaurantFood> RestaurantFoods => Set<RestaurantFood>();
     public DbSet<Media> Media => Set<Media>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -176,6 +184,140 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasQueryFilter(af => !af.Accommodation.IsDeleted && !af.Facility.IsDeleted);
+        });
+
+        builder.Entity<Cuisine>(entity =>
+        {
+            entity.ToTable("cuisines");
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Slug).HasMaxLength(150).IsRequired();
+            entity.Property(c => c.Name).HasMaxLength(200).IsRequired();
+            entity.HasIndex(c => c.Slug).IsUnique();
+            entity.HasQueryFilter(c => !c.IsDeleted);
+        });
+
+        builder.Entity<DietaryTag>(entity =>
+        {
+            entity.ToTable("dietary_tags");
+            entity.HasKey(dt => dt.Id);
+            entity.Property(dt => dt.Slug).HasMaxLength(150).IsRequired();
+            entity.Property(dt => dt.Name).HasMaxLength(200).IsRequired();
+            entity.HasIndex(dt => dt.Slug).IsUnique();
+            entity.HasQueryFilter(dt => !dt.IsDeleted);
+        });
+
+        builder.Entity<Food>(entity =>
+        {
+            entity.ToTable("foods");
+            entity.HasKey(f => f.Id);
+            entity.Property(f => f.Slug).HasMaxLength(150).IsRequired();
+            entity.Property(f => f.Name).HasMaxLength(200).IsRequired();
+            entity.Property(f => f.Ingredients).HasColumnType("text[]");
+            entity.Property(f => f.CoverImageUrl).HasMaxLength(500);
+            entity.Property(f => f.CoverImageAlt).HasMaxLength(250);
+            entity.Property(f => f.Status).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(f => f.Slug).IsUnique();
+            entity.HasIndex(f => f.Status);
+            entity.HasQueryFilter(f => !f.IsDeleted);
+        });
+
+        builder.Entity<Restaurant>(entity =>
+        {
+            entity.ToTable("restaurants");
+            entity.HasKey(r => r.Id);
+            entity.Property(r => r.Slug).HasMaxLength(150).IsRequired();
+            entity.Property(r => r.Name).HasMaxLength(200).IsRequired();
+            entity.Property(r => r.Address).HasMaxLength(300);
+            entity.Property(r => r.Phone).HasMaxLength(50);
+            entity.Property(r => r.OpeningHoursJson).HasColumnName("opening_hours").HasColumnType("jsonb");
+            entity.Property(r => r.CoverImageUrl).HasMaxLength(500);
+            entity.Property(r => r.CoverImageAlt).HasMaxLength(250);
+            entity.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(r => r.AverageRating).HasColumnType("numeric(2,1)");
+            entity.Property(r => r.Location).HasColumnType("geography(Point, 4326)");
+
+            entity.HasIndex(r => r.Slug).IsUnique();
+            entity.HasIndex(r => r.Location).HasMethod("gist");
+            entity.HasIndex(r => new { r.Status, r.PriceLevel });
+
+            entity.HasOne(r => r.Destination)
+                .WithMany()
+                .HasForeignKey(r => r.DestinationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasQueryFilter(r => !r.IsDeleted);
+        });
+
+        builder.Entity<FoodDietaryTag>(entity =>
+        {
+            entity.ToTable("food_dietary_tags");
+            entity.HasKey(fdt => new { fdt.FoodId, fdt.DietaryTagId });
+
+            entity.HasOne(fdt => fdt.Food)
+                .WithMany(f => f.FoodDietaryTags)
+                .HasForeignKey(fdt => fdt.FoodId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(fdt => fdt.DietaryTag)
+                .WithMany(dt => dt.FoodDietaryTags)
+                .HasForeignKey(fdt => fdt.DietaryTagId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(fdt => !fdt.Food.IsDeleted && !fdt.DietaryTag.IsDeleted);
+        });
+
+        builder.Entity<DestinationFood>(entity =>
+        {
+            entity.ToTable("destination_foods");
+            entity.HasKey(df => new { df.DestinationId, df.FoodId });
+
+            entity.HasOne(df => df.Destination)
+                .WithMany()
+                .HasForeignKey(df => df.DestinationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(df => df.Food)
+                .WithMany(f => f.DestinationFoods)
+                .HasForeignKey(df => df.FoodId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(df => !df.Destination.IsDeleted && !df.Food.IsDeleted);
+        });
+
+        builder.Entity<RestaurantCuisine>(entity =>
+        {
+            entity.ToTable("restaurant_cuisines");
+            entity.HasKey(rc => new { rc.RestaurantId, rc.CuisineId });
+
+            entity.HasOne(rc => rc.Restaurant)
+                .WithMany(r => r.RestaurantCuisines)
+                .HasForeignKey(rc => rc.RestaurantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(rc => rc.Cuisine)
+                .WithMany(c => c.RestaurantCuisines)
+                .HasForeignKey(rc => rc.CuisineId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(rc => !rc.Restaurant.IsDeleted && !rc.Cuisine.IsDeleted);
+        });
+
+        builder.Entity<RestaurantFood>(entity =>
+        {
+            entity.ToTable("restaurant_foods");
+            entity.HasKey(rf => new { rf.RestaurantId, rf.FoodId });
+
+            entity.HasOne(rf => rf.Restaurant)
+                .WithMany(r => r.RestaurantFoods)
+                .HasForeignKey(rf => rf.RestaurantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(rf => rf.Food)
+                .WithMany(f => f.RestaurantFoods)
+                .HasForeignKey(rf => rf.FoodId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(rf => !rf.Restaurant.IsDeleted && !rf.Food.IsDeleted);
         });
     }
 }

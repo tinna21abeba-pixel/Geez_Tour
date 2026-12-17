@@ -25,6 +25,7 @@ public static class SeedData
         await SeedIdentityAsync(provider);
         await SeedLookupsAndDestinationsAsync(dbContext);
         await SeedFacilitiesAndAccommodationsAsync(dbContext);
+        await SeedFoodsAndRestaurantsAsync(dbContext);
     }
 
     private static async Task SeedIdentityAsync(IServiceProvider provider)
@@ -728,6 +729,422 @@ public static class SeedData
             AccommodationFacilities = facilityIds
                 .Select(fid => new AccommodationFacility { FacilityId = fid })
                 .ToList()
+        };
+    }
+
+    private static async Task SeedFoodsAndRestaurantsAsync(AppDbContext dbContext)
+    {
+        var dietaryTagSeeds = new[]
+        {
+            new DietaryTag { Slug = "vegetarian", Name = "Vegetarian", Description = "Contains no meat, poultry, or fish." },
+            new DietaryTag { Slug = "fasting", Name = "Fasting", Description = "Ethiopian Orthodox Tsom dishes free of meat and dairy." },
+            new DietaryTag { Slug = "vegan", Name = "Vegan", Description = "100% plant-based ingredients." },
+            new DietaryTag { Slug = "contains-meat", Name = "Contains Meat", Description = "Prepared with beef, lamb, or poultry." }
+        };
+
+        foreach (var seed in dietaryTagSeeds)
+        {
+            if (!await dbContext.DietaryTags.IgnoreQueryFilters().AnyAsync(t => t.Slug == seed.Slug))
+            {
+                dbContext.DietaryTags.Add(seed);
+            }
+        }
+
+        var cuisineSeeds = new[]
+        {
+            new Cuisine { Slug = "traditional-ethiopian", Name = "Traditional Ethiopian", Description = "Classic highland and regional Ethiopian dishes served on injera." },
+            new Cuisine { Slug = "fasting-vegan", Name = "Fasting and Vegan", Description = "Plant-based stews and platters ideal during fasting seasons." },
+            new Cuisine { Slug = "regional-specialties", Name = "Regional Specialties", Description = "Local dishes unique to Harar, Amhara, Tigray, and southern Ethiopia." },
+            new Cuisine { Slug = "coffee-cafe", Name = "Coffee and Cafe", Description = "Traditional jebena coffee ceremonies and local snacks." }
+        };
+
+        foreach (var seed in cuisineSeeds)
+        {
+            if (!await dbContext.Cuisines.IgnoreQueryFilters().AnyAsync(c => c.Slug == seed.Slug))
+            {
+                dbContext.Cuisines.Add(seed);
+            }
+        }
+
+        await dbContext.SaveChangesAsync();
+
+        var tags = await dbContext.DietaryTags.ToDictionaryAsync(t => t.Slug, t => t.Id);
+        var cuisines = await dbContext.Cuisines.ToDictionaryAsync(c => c.Slug, c => c.Id);
+        var destinations = await dbContext.Destinations.ToDictionaryAsync(d => d.Slug, d => d.Id);
+
+        var foodSeeds = new[]
+        {
+            CreateSeedFood(
+                "doro-wat",
+                "Doro Wat",
+                "Ethiopia's iconic slow-simmered spicy chicken stew served with hard-boiled eggs and warm injera.",
+                "Doro Wat is the centerpiece of major Ethiopian celebrations, holidays such as Genna and Fasika, and family gatherings. Preparation takes hours of caramelizing red onions before adding berbere, niter kibbeh (spiced clarified butter), and tender chicken.",
+                ["Chicken", "Red onions", "Berbere spice blend", "Niter kibbeh", "Hard-boiled eggs", "Garlic", "Ginger", "Korerima"],
+                false,
+                false,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Injera_and_doro_wat.jpg?width=1200",
+                "Doro Wat served on injera",
+                [tags["contains-meat"]],
+                [destinations["lalibela"], destinations["gondar"], destinations["axum"]]),
+            CreateSeedFood(
+                "kitfo",
+                "Kitfo",
+                "Finely minced lean beef warmed in spiced clarified butter and mitmita chili, often paired with ayib cheese.",
+                "Originating from the Gurage people of central-southern Ethiopia, Kitfo is treasured for festive meals and Meskel celebrations. It can be ordered raw (tire), lightly seared (leb leb), or fully cooked (yebesele), accompanied by collard greens and fresh cottage cheese.",
+                ["Lean beef", "Niter kibbeh", "Mitmita chili", "Korerima", "Ayib cottage cheese", "Gomen collard greens"],
+                false,
+                false,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Kitfo.jpg?width=1200",
+                "Traditional Ethiopian Kitfo dish",
+                [tags["contains-meat"]],
+                [destinations["konso"], destinations["bale-mountains"], destinations["lake-tana"]]),
+            CreateSeedFood(
+                "beyaynetu",
+                "Beyaynetu",
+                "Colorful communal platter of lentil, split pea, vegetable, and greens stews arranged over sourdough injera.",
+                "Meaning 'a bit of everything', Beyaynetu showcases Ethiopia's deep plant-based culinary heritage, shaped by over 180 annual fasting days when animal products are avoided.",
+                ["Teff injera", "Misir wat (red lentils)", "Kik alicha (yellow split peas)", "Shiro", "Gomen (collard greens)", "Key sir (beetroot)"],
+                true,
+                true,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Beyaynetu_ethiopian_food.jpg?width=1200",
+                "Vibrant Beyaynetu fasting platter",
+                [tags["vegetarian"], tags["fasting"], tags["vegan"]],
+                [destinations["lalibela"], destinations["gondar"], destinations["axum"], destinations["lake-tana"], destinations["harar"]]),
+            CreateSeedFood(
+                "shiro-wat",
+                "Shiro Wat",
+                "Velvety, aromatic stew made from roasted chickpea flour, garlic, onions, and mild or spiced berbere.",
+                "Shiro is a beloved everyday staple across Ethiopian homes and roadside eateries, cooked in clay pots (shekla) and enjoyed year-round during both fasting and non-fasting periods.",
+                ["Roasted chickpea flour", "Red onions", "Garlic", "Berbere", "Olive oil", "Injera"],
+                true,
+                true,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Enjera_be_shiro_wot.jpg?width=1200",
+                "Shiro Wat served with injera",
+                [tags["vegetarian"], tags["fasting"], tags["vegan"]],
+                [destinations["lalibela"], destinations["gondar"], destinations["axum"], destinations["simien-mountains"]]),
+            CreateSeedFood(
+                "shekla-tibs",
+                "Shekla Tibs",
+                "Sizzling seared beef or lamb cubes sauteed with rosemary, onions, and jalapeno, served in a clay brazier.",
+                "Brought straight to the table over glowing charcoal in a terracotta dish, Shekla Tibs is one of the most popular dishes for travelers exploring Ethiopia's highlands and Rift Valley towns.",
+                ["Beef or lamb", "Fresh rosemary", "Red onions", "Green chili", "Garlic", "Awaze sauce"],
+                false,
+                false,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopian_wat.jpg?width=1200",
+                "Traditional Ethiopian meat platter",
+                [tags["contains-meat"]],
+                [destinations["harar"], destinations["gondar"], destinations["lake-tana"], destinations["bale-mountains"]]),
+            CreateSeedFood(
+                "injera",
+                "Injera",
+                "Light, spongy sourdough flatbread fermented from ancient iron-rich teff grain.",
+                "More than bread, injera is the edible plate and utensil of Ethiopian dining, uniting diners around a shared mesob basket.",
+                ["Teff flour", "Water", "Ersho starter"],
+                true,
+                true,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Ready_to_be_served,_fresh_Injera.JPG?width=1200",
+                "Freshly baked teff injera",
+                [tags["vegetarian"], tags["fasting"], tags["vegan"]],
+                [destinations["lalibela"], destinations["axum"], destinations["gondar"], destinations["lake-tana"]]),
+            CreateSeedFood(
+                "chechebsa",
+                "Chechebsa",
+                "Warm shredded flatbread tossed with spiced butter or oil, berbere, and a drizzle of wildflower honey.",
+                "A classic Ethiopian breakfast favorite, especially popular across Oromia and Addis Ababa, offering a comforting balance of warmth, spice, and sweetness.",
+                ["Wheat flatbread (kita)", "Berbere", "Niter kibbeh or oil", "Ethiopian honey"],
+                true,
+                false,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Injera_be_wat.jpg?width=1200",
+                "Traditional Ethiopian flatbread meal",
+                [tags["vegetarian"]],
+                [destinations["bale-mountains"], destinations["harar"], destinations["konso"]]),
+            CreateSeedFood(
+                "ethiopian-coffee-ceremony",
+                "Ethiopian Coffee Ceremony (Buna)",
+                "Cultural ritual of washing, roasting, grinding, and brewing green coffee beans in a clay jebena pot.",
+                "Originating in Ethiopia—the birthplace of Coffea arabica—the coffee ceremony is an expression of hospitality and community. Fresh grass is spread on the floor, frankincense burns softly, and three traditional rounds (Abol, Tona, and Bereka) are poured into small finjan cups.",
+                ["Green Arabica coffee beans", "Spring water", "Frankincense", "Kolo roasted barley", "Rue herb (tena adam)"],
+                true,
+                true,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopian_coffee_ceremony_jebena_and_finjan.jpg?width=1200",
+                "Ethiopian coffee ceremony with jebena and finjan cups",
+                [tags["vegetarian"], tags["fasting"], tags["vegan"]],
+                [destinations["lalibela"], destinations["harar"], destinations["gondar"], destinations["axum"], destinations["lake-tana"], destinations["konso"]])
+        };
+
+        foreach (var seed in foodSeeds)
+        {
+            var existing = await dbContext.Foods
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(f => f.Slug == seed.Slug);
+
+            if (existing is null)
+            {
+                dbContext.Foods.Add(seed);
+                await dbContext.SaveChangesAsync();
+                existing = seed;
+            }
+
+            var hasMedia = await dbContext.Media.AnyAsync(
+                m => m.OwnerType == MediaOwnerType.Food && m.OwnerId == existing.Id);
+
+            if (!hasMedia && !string.IsNullOrWhiteSpace(seed.CoverImageUrl))
+            {
+                dbContext.Media.Add(new Media
+                {
+                    OwnerType = MediaOwnerType.Food,
+                    OwnerId = existing.Id,
+                    Url = seed.CoverImageUrl,
+                    AltText = seed.CoverImageAlt ?? existing.Name,
+                    SortOrder = 0,
+                    IsCover = true
+                });
+                await dbContext.SaveChangesAsync();
+            }
+        }
+
+        var foods = await dbContext.Foods.ToDictionaryAsync(f => f.Slug, f => f.Id);
+
+        var restaurantSeeds = new[]
+        {
+            CreateSeedRestaurant(
+                "ben-abeba-lalibela",
+                "Ben Abeba Restaurant",
+                "Iconic sculptural hilltop restaurant in Lalibela offering panoramic valley views, classic Ethiopian platters, and sunset coffee ceremonies.",
+                destinations["lalibela"],
+                "Mountain Ridge Road, Lalibela",
+                12.0289,
+                39.0439,
+                "+251 91 124 8920",
+                "{\"mon_sun\":\"08:00 - 21:30\"}",
+                3,
+                4.8m,
+                92,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopia_-_sunset_at_Church_of_Saint_George,_Lalibela_01.jpg?width=1200",
+                "Hillside dining view in Lalibela",
+                [cuisines["traditional-ethiopian"], cuisines["fasting-vegan"], cuisines["coffee-cafe"]],
+                [foods["doro-wat"], foods["beyaynetu"], foods["shiro-wat"], foods["injera"], foods["ethiopian-coffee-ceremony"]]),
+            CreateSeedRestaurant(
+                "seven-olives-dining-lalibela",
+                "Seven Olives Traditional Kitchen",
+                "Historic garden dining room serving clay-pot Shiro, Beyaynetu fasting platters, and freshly roasted Lasta highland coffee.",
+                destinations["lalibela"],
+                "Central Church Road, Lalibela",
+                12.0331,
+                39.0458,
+                "+251 33 336 0031",
+                "{\"mon_sun\":\"07:00 - 21:00\"}",
+                2,
+                4.5m,
+                54,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Beyaynetu_ethiopian_food.jpg?width=1200",
+                "Traditional platter at Seven Olives",
+                [cuisines["traditional-ethiopian"], cuisines["fasting-vegan"]],
+                [foods["beyaynetu"], foods["shiro-wat"], foods["injera"], foods["ethiopian-coffee-ceremony"]]),
+            CreateSeedRestaurant(
+                "four-sisters-gondar",
+                "Four Sisters Restaurant",
+                "Celebrated family-run restaurant near Fasil Ghebbi known for Doro Wat, Shekla Tibs, honey wine (tej), and evening cultural music.",
+                destinations["gondar"],
+                "Near Fasil Ghebbi, Gondar",
+                12.6054,
+                37.4682,
+                "+251 58 111 8840",
+                "{\"mon_sun\":\"11:00 - 22:30\"}",
+                2,
+                4.8m,
+                104,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Injera_and_doro_wat.jpg?width=1200",
+                "Doro Wat served at Four Sisters in Gondar",
+                [cuisines["traditional-ethiopian"], cuisines["regional-specialties"]],
+                [foods["doro-wat"], foods["shekla-tibs"], foods["beyaynetu"], foods["shiro-wat"], foods["ethiopian-coffee-ceremony"]]),
+            CreateSeedRestaurant(
+                "antika-cultural-axum",
+                "Antika Cultural Restaurant",
+                "Stone-walled dining courtyard in Axum serving northern Tigrayan specialties, fasting stews, and traditional jebena coffee.",
+                destinations["axum"],
+                "Main Boulevard, Axum",
+                14.1229,
+                38.7258,
+                "+251 34 775 1820",
+                "{\"mon_sun\":\"08:00 - 21:30\"}",
+                2,
+                4.6m,
+                47,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Enjera_be_shiro_wot.jpg?width=1200",
+                "Northern Ethiopian shiro and injera",
+                [cuisines["traditional-ethiopian"], cuisines["regional-specialties"], cuisines["fasting-vegan"]],
+                [foods["doro-wat"], foods["beyaynetu"], foods["shiro-wat"], foods["injera"], foods["ethiopian-coffee-ceremony"]]),
+            CreateSeedRestaurant(
+                "hirut-harari-kitchen",
+                "Jugol Heritage Kitchen",
+                "Intimate Harari courtyard eatery inside the old walls offering spiced Harari meat dishes, Chechebsa, and single-origin Harar coffee.",
+                destinations["harar"],
+                "Erer Gate Lane, Harar Jugol",
+                9.3148,
+                42.1211,
+                "+251 25 666 4102",
+                "{\"mon_sun\":\"08:30 - 21:00\"}",
+                2,
+                4.7m,
+                61,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopian_coffee_ceremony_jebena_and_finjan.jpg?width=1200",
+                "Harari coffee ceremony and dining",
+                [cuisines["regional-specialties"], cuisines["coffee-cafe"]],
+                [foods["shekla-tibs"], foods["chechebsa"], foods["beyaynetu"], foods["ethiopian-coffee-ceremony"]]),
+            CreateSeedRestaurant(
+                "kuriftu-lakeview-bahirdar",
+                "Tana Breeze Lakeside Dining",
+                "Open-air lakeside restaurant along Lake Tana serving freshly grilled Nile tilapia, Kitfo, Shekla Tibs, and weekend coffee ceremonies.",
+                destinations["lake-tana"],
+                "Waterfront Promenade, Bahir Dar",
+                11.5968,
+                37.3881,
+                "+251 58 220 9400",
+                "{\"mon_sun\":\"07:30 - 22:00\"}",
+                3,
+                4.6m,
+                76,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Kitfo.jpg?width=1200",
+                "Lakeside Ethiopian dining",
+                [cuisines["traditional-ethiopian"], cuisines["regional-specialties"]],
+                [foods["kitfo"], foods["shekla-tibs"], foods["beyaynetu"], foods["injera"], foods["ethiopian-coffee-ceremony"]]),
+            CreateSeedRestaurant(
+                "debark-highland-bistro",
+                "Debark Highland Table",
+                "Warm mountain eatery near the Simien Mountains park gate serving hearty Shiro, lentils, and spiced tea for trekkers.",
+                destinations["simien-mountains"],
+                "Park Gate Road, Debark",
+                13.1538,
+                37.8981,
+                "+251 58 117 0144",
+                "{\"mon_sun\":\"06:30 - 21:00\"}",
+                1,
+                4.4m,
+                33,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Ready_to_be_served,_fresh_Injera.JPG?width=1200",
+                "Fresh highland injera platter",
+                [cuisines["traditional-ethiopian"], cuisines["fasting-vegan"]],
+                [foods["shiro-wat"], foods["beyaynetu"], foods["injera"]]),
+            CreateSeedRestaurant(
+                "dinsho-bale-cafe",
+                "Bale Mountain Hearth",
+                "Cozy timber-and-stone dining stop in Dinsho serving Chechebsa breakfast, Kitfo, Shekla Tibs, and organic Bale wildflower honey tea.",
+                destinations["bale-mountains"],
+                "Dinsho Center, Bale Zone",
+                6.8861,
+                39.7811,
+                "+251 22 665 0399",
+                "{\"mon_sun\":\"07:00 - 20:30\"}",
+                2,
+                4.5m,
+                41,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopian_wat.jpg?width=1200",
+                "Hearty highland dining in Bale",
+                [cuisines["traditional-ethiopian"], cuisines["regional-specialties"], cuisines["coffee-cafe"]],
+                [foods["chechebsa"], foods["kitfo"], foods["shekla-tibs"], foods["ethiopian-coffee-ceremony"]])
+        };
+
+        foreach (var seed in restaurantSeeds)
+        {
+            var existing = await dbContext.Restaurants
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(r => r.Slug == seed.Slug);
+
+            if (existing is null)
+            {
+                dbContext.Restaurants.Add(seed);
+                await dbContext.SaveChangesAsync();
+                existing = seed;
+            }
+
+            var hasMedia = await dbContext.Media.AnyAsync(
+                m => m.OwnerType == MediaOwnerType.Restaurant && m.OwnerId == existing.Id);
+
+            if (!hasMedia && !string.IsNullOrWhiteSpace(seed.CoverImageUrl))
+            {
+                dbContext.Media.Add(new Media
+                {
+                    OwnerType = MediaOwnerType.Restaurant,
+                    OwnerId = existing.Id,
+                    Url = seed.CoverImageUrl,
+                    AltText = seed.CoverImageAlt ?? existing.Name,
+                    SortOrder = 0,
+                    IsCover = true
+                });
+                await dbContext.SaveChangesAsync();
+            }
+        }
+    }
+
+    private static Food CreateSeedFood(
+        string slug,
+        string name,
+        string description,
+        string culturalBackground,
+        List<string> ingredients,
+        bool isVegetarian,
+        bool isFastingFriendly,
+        string coverImageUrl,
+        string coverImageAlt,
+        List<Guid> dietaryTagIds,
+        List<Guid> destinationIds)
+    {
+        return new Food
+        {
+            Slug = slug,
+            Name = name,
+            Description = description,
+            CulturalBackground = culturalBackground,
+            Ingredients = ingredients,
+            IsVegetarian = isVegetarian,
+            IsFastingFriendly = isFastingFriendly,
+            CoverImageUrl = coverImageUrl,
+            CoverImageAlt = coverImageAlt,
+            Status = DestinationStatus.Published,
+            FoodDietaryTags = dietaryTagIds.Select(id => new FoodDietaryTag { DietaryTagId = id }).ToList(),
+            DestinationFoods = destinationIds.Select(id => new DestinationFood { DestinationId = id }).ToList()
+        };
+    }
+
+    private static Restaurant CreateSeedRestaurant(
+        string slug,
+        string name,
+        string description,
+        Guid destinationId,
+        string address,
+        double latitude,
+        double longitude,
+        string? phone,
+        string openingHoursJson,
+        short priceLevel,
+        decimal averageRating,
+        int reviewCount,
+        string coverImageUrl,
+        string coverImageAlt,
+        List<Guid> cuisineIds,
+        List<Guid> foodIds)
+    {
+        return new Restaurant
+        {
+            Slug = slug,
+            Name = name,
+            Description = description,
+            DestinationId = destinationId,
+            Address = address,
+            Latitude = latitude,
+            Longitude = longitude,
+            Location = new Point(longitude, latitude) { SRID = 4326 },
+            Phone = phone,
+            OpeningHoursJson = openingHoursJson,
+            PriceLevel = priceLevel,
+            AverageRating = averageRating,
+            ReviewCount = reviewCount,
+            CoverImageUrl = coverImageUrl,
+            CoverImageAlt = coverImageAlt,
+            Status = DestinationStatus.Published,
+            RestaurantCuisines = cuisineIds.Select(id => new RestaurantCuisine { CuisineId = id }).ToList(),
+            RestaurantFoods = foodIds.Select(id => new RestaurantFood { FoodId = id }).ToList()
         };
     }
 

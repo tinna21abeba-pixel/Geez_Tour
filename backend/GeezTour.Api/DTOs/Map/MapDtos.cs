@@ -18,4 +18,5 @@ public record MapPlaceDto(
     double? DistanceKm,
     decimal? PriceMin = null,
     decimal? PriceMax = null,
-    string? Currency = null);
+    string? Currency = null,
+    short? PriceLevel = null);

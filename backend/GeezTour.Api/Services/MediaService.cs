@@ -75,6 +75,22 @@ public class MediaService : IMediaService
                 return ServiceResult<MediaItemDto>.Failure(StatusCodes.Status404NotFound, "Accommodation not found.");
             }
         }
+        else if (request.OwnerType == MediaOwnerType.Food)
+        {
+            var exists = await _dbContext.Foods.AnyAsync(f => f.Id == request.OwnerId, cancellationToken);
+            if (!exists)
+            {
+                return ServiceResult<MediaItemDto>.Failure(StatusCodes.Status404NotFound, "Food not found.");
+            }
+        }
+        else if (request.OwnerType == MediaOwnerType.Restaurant)
+        {
+            var exists = await _dbContext.Restaurants.AnyAsync(r => r.Id == request.OwnerId, cancellationToken);
+            if (!exists)
+            {
+                return ServiceResult<MediaItemDto>.Failure(StatusCodes.Status404NotFound, "Restaurant not found.");
+            }
+        }
 
         var (url, publicId, uploadError) = await StoreImageAsync(request.File, request.OwnerType, cancellationToken);
         if (uploadError is not null)
@@ -220,6 +236,48 @@ public class MediaService : IMediaService
             {
                 accommodation.CoverImageUrl = coverMedia.Url;
                 accommodation.CoverImageAlt = coverMedia.AltText ?? accommodation.Name;
+            }
+            return;
+        }
+
+        if (ownerType == MediaOwnerType.Food)
+        {
+            var food = await _dbContext.Foods.FirstOrDefaultAsync(f => f.Id == ownerId, cancellationToken);
+            if (food is null)
+            {
+                return;
+            }
+
+            if (coverMedia is null)
+            {
+                food.CoverImageUrl = null;
+                food.CoverImageAlt = null;
+            }
+            else if (coverMedia.IsCover)
+            {
+                food.CoverImageUrl = coverMedia.Url;
+                food.CoverImageAlt = coverMedia.AltText ?? food.Name;
+            }
+            return;
+        }
+
+        if (ownerType == MediaOwnerType.Restaurant)
+        {
+            var restaurant = await _dbContext.Restaurants.FirstOrDefaultAsync(r => r.Id == ownerId, cancellationToken);
+            if (restaurant is null)
+            {
+                return;
+            }
+
+            if (coverMedia is null)
+            {
+                restaurant.CoverImageUrl = null;
+                restaurant.CoverImageAlt = null;
+            }
+            else if (coverMedia.IsCover)
+            {
+                restaurant.CoverImageUrl = coverMedia.Url;
+                restaurant.CoverImageAlt = coverMedia.AltText ?? restaurant.Name;
             }
         }
     }

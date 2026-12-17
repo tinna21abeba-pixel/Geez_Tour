@@ -127,6 +127,58 @@ public class MapService : IMapService
             }
         }
 
+        if (requestedTypes.Contains("restaurant"))
+        {
+            var restQuery = _dbContext.Restaurants
+                .AsNoTracking()
+                .Include(r => r.Destination)
+                    .ThenInclude(d => d.Region)
+                .Include(r => r.RestaurantCuisines)
+                    .ThenInclude(rc => rc.Cuisine)
+                .Where(r => r.Status == DestinationStatus.Published);
+
+            if (hasBox)
+            {
+                restQuery = restQuery.Where(r =>
+                    r.Longitude >= minLon &&
+                    r.Longitude <= maxLon &&
+                    r.Latitude >= minLat &&
+                    r.Latitude <= maxLat);
+            }
+
+            var restaurants = await restQuery.ToListAsync(cancellationToken);
+            var coverMap = await GetCoverMapAsync(
+                MediaOwnerType.Restaurant,
+                restaurants.Select(r => r.Id).ToList(),
+                cancellationToken);
+
+            foreach (var r in restaurants)
+            {
+                coverMap.TryGetValue(r.Id, out var cover);
+                var cuisineLabel = r.RestaurantCuisines.FirstOrDefault()?.Cuisine.Name ?? "Restaurant";
+                result.Add(new MapPlaceDto(
+                    r.Id,
+                    "restaurant",
+                    r.Slug,
+                    r.Name,
+                    r.Description.Length > 160 ? r.Description[..160] : r.Description,
+                    cuisineLabel,
+                    r.Destination.Region.Name,
+                    r.Destination.City ?? r.Destination.Name,
+                    r.Latitude,
+                    r.Longitude,
+                    r.AverageRating,
+                    r.ReviewCount,
+                    cover.Url ?? r.CoverImageUrl,
+                    cover.Alt ?? r.CoverImageAlt ?? r.Name,
+                    null,
+                    null,
+                    null,
+                    null,
+                    r.PriceLevel));
+            }
+        }
+
         return ServiceResult<IReadOnlyList<MapPlaceDto>>.Success(
             StatusCodes.Status200OK,
             result.OrderBy(p => p.Name).ToList());
@@ -299,6 +351,65 @@ public class MapService : IMapService
                     a.PriceMin,
                     a.PriceMax,
                     a.Currency));
+            }
+        }
+
+        if (requestedTypes.Contains("restaurant"))
+        {
+            var nearbyRestaurants = await _dbContext.Restaurants
+                .AsNoTracking()
+                .Where(r =>
+                    r.Status == DestinationStatus.Published &&
+                    r.Location.IsWithinDistance(origin, radiusMeters))
+                .OrderBy(r => r.Location.Distance(origin))
+                .Select(r => new
+                {
+                    r.Id,
+                    r.Slug,
+                    r.Name,
+                    r.Description,
+                    CuisineName = r.RestaurantCuisines.Select(rc => rc.Cuisine.Name).FirstOrDefault() ?? "Restaurant",
+                    RegionName = r.Destination.Region.Name,
+                    CityName = r.Destination.City ?? r.Destination.Name,
+                    r.Latitude,
+                    r.Longitude,
+                    r.AverageRating,
+                    r.ReviewCount,
+                    r.CoverImageUrl,
+                    r.CoverImageAlt,
+                    r.PriceLevel,
+                    DistanceMeters = r.Location.Distance(origin)
+                })
+                .ToListAsync(cancellationToken);
+
+            var coverMap = await GetCoverMapAsync(
+                MediaOwnerType.Restaurant,
+                nearbyRestaurants.Select(r => r.Id).ToList(),
+                cancellationToken);
+
+            foreach (var r in nearbyRestaurants)
+            {
+                coverMap.TryGetValue(r.Id, out var cover);
+                result.Add(new MapPlaceDto(
+                    r.Id,
+                    "restaurant",
+                    r.Slug,
+                    r.Name,
+                    r.Description.Length > 160 ? r.Description[..160] : r.Description,
+                    r.CuisineName,
+                    r.RegionName,
+                    r.CityName,
+                    r.Latitude,
+                    r.Longitude,
+                    r.AverageRating,
+                    r.ReviewCount,
+                    cover.Url ?? r.CoverImageUrl,
+                    cover.Alt ?? r.CoverImageAlt ?? r.Name,
+                    Math.Round(r.DistanceMeters / 1000.0, 2),
+                    null,
+                    null,
+                    null,
+                    r.PriceLevel));
             }
         }
 
