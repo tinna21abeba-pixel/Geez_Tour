@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
+import { MapContainer, TileLayer } from 'react-leaflet';
 import { destinationsApi } from './destinationsApi';
+import { mapApi } from '../map/mapApi';
+import MarkerClusterLayer from '../map/MarkerClusterLayer';
 import { resolveMediaUrl } from '../../services/apiClient';
+
+const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 export default function DestinationDetailPage() {
   const { slug } = useParams();
@@ -18,6 +23,12 @@ export default function DestinationDetailPage() {
     queryKey: ['destination', slug],
     queryFn: () => destinationsApi.getBySlug(slug),
     retry: false
+  });
+
+  const { data: nearbyPlaces = [] } = useQuery({
+    queryKey: ['destination-nearby', destination?.id],
+    queryFn: () => mapApi.getNearbyByDestination(destination.id, { radiusKm: 200 }),
+    enabled: Boolean(destination?.id)
   });
 
   if (isLoading) {
@@ -51,7 +62,25 @@ export default function DestinationDetailPage() {
   const safeIndex = images.length > 0 ? Math.min(activeIndex, images.length - 1) : 0;
   const activeImage = images[safeIndex];
   const activeSrc = resolveMediaUrl(activeImage?.url);
-  const osmDirectionsUrl = `https://www.openstreetmap.org/?mlat=${destination.latitude}&mlon=${destination.longitude}#map=13/${destination.latitude}/${destination.longitude}`;
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${destination.latitude},${destination.longitude}`;
+
+  const mapPlace = {
+    id: destination.id,
+    type: 'attraction',
+    slug: destination.slug,
+    name: destination.name,
+    summary: destination.summary,
+    category: destination.category,
+    region: destination.region,
+    city: destination.city,
+    latitude: destination.latitude,
+    longitude: destination.longitude,
+    averageRating: destination.averageRating,
+    reviewCount: destination.reviewCount,
+    imageUrl: activeImage?.url || null,
+    imageAlt: activeImage?.altText || destination.name,
+    distanceKm: null
+  };
 
   function showPrevious() {
     setActiveIndex((prev) => (prev - 1 + images.length) % images.length);
@@ -210,18 +239,26 @@ export default function DestinationDetailPage() {
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium uppercase text-stone-500">Location</p>
+              <p className="text-xs font-medium uppercase text-stone-500">Location and Directions</p>
               <p className="mt-1 font-mono text-xs text-stone-700">
                 {destination.latitude.toFixed(4)}, {destination.longitude.toFixed(4)}
               </p>
-              <a
-                href={osmDirectionsUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-1 inline-block text-xs font-semibold text-brand-green hover:underline"
-              >
-                Open in OpenStreetMap
-              </a>
+              <div className="mt-1 flex flex-wrap gap-3 text-xs font-semibold">
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-brand-green hover:underline"
+                >
+                  Get Directions
+                </a>
+                <Link
+                  to={`/map?destinationId=${destination.id}`}
+                  className="text-brand-earth hover:underline"
+                >
+                  Open in Map Explorer
+                </Link>
+              </div>
             </div>
           </div>
 
@@ -236,6 +273,46 @@ export default function DestinationDetailPage() {
                   >
                     {activity}
                   </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-8">
+            <h2 className="text-lg font-semibold text-stone-900">Map Location</h2>
+            <div className="mt-3 h-72 overflow-hidden rounded-xl border border-stone-200">
+              <MapContainer
+                key={destination.id}
+                center={[destination.latitude, destination.longitude]}
+                zoom={10}
+                className="h-full w-full"
+              >
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                  url={TILE_URL}
+                />
+                <MarkerClusterLayer places={[mapPlace]} />
+              </MapContainer>
+            </div>
+          </div>
+
+          {nearbyPlaces.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-lg font-semibold text-stone-900">Nearby Destinations</h2>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {nearbyPlaces.map((place) => (
+                  <Link
+                    key={place.id}
+                    to={`/destinations/${place.slug}`}
+                    className="rounded-lg border border-stone-200 p-4 hover:border-brand-gold"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold uppercase text-brand-earth">{place.category}</span>
+                      <span className="font-semibold text-brand-green">{place.distanceKm} km away</span>
+                    </div>
+                    <p className="mt-1 font-bold text-stone-900">{place.name}</p>
+                    <p className="mt-1 text-xs text-stone-600">{place.region}</p>
+                  </Link>
                 ))}
               </div>
             </div>

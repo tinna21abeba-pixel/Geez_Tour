@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5186/api/v1').replace(/\/+$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5250/api/v1').replace(/\/+$/, '');
 const API_ORIGIN = new URL(API_BASE_URL).origin;
 const AUTH_STORAGE_KEY = 'geez_tour_auth';
 

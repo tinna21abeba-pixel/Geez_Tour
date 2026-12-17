@@ -14,6 +14,7 @@ import EditDestinationPage from '../features/admin/EditDestinationPage';
 import AdminPage from '../features/admin/AdminPage';
 import DestinationsPage from '../features/destinations/DestinationsPage';
 import DestinationDetailPage from '../features/destinations/DestinationDetailPage';
+import MapPage from '../features/map/MapPage';
 
 const queryClient = new QueryClient();
 
@@ -27,7 +28,7 @@ export default function App() {
               <Route index element={<HomePage />} />
               <Route path="destinations" element={<DestinationsPage />} />
               <Route path="destinations/:slug" element={<DestinationDetailPage />} />
-              <Route path="map" element={<PlaceholderPage title="Interactive Map" />} />
+              <Route path="map" element={<MapPage />} />
               <Route path="accommodations" element={<PlaceholderPage title="Accommodations" />} />
               <Route path="foods" element={<PlaceholderPage title="Traditional Foods" />} />
               <Route path="login" element={<LoginPage />} />
