@@ -1,13 +1,17 @@
+using System.Net.Sockets;
 using System.Text;
 using FluentValidation;
 using GeezTour.Api.Data;
 using GeezTour.Api.Models;
 using GeezTour.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Npgsql;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -81,6 +85,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IDestinationService, DestinationService>();
 builder.Services.AddScoped<IMediaService, MediaService>();
+builder.Services.AddScoped<IMapService, MapService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -139,6 +144,52 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 app.UseSerilogRequestLogging();
+
+app.UseExceptionHandler(exceptionApp =>
+{
+    exceptionApp.Run(async context =>
+    {
+        var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+        var statusCode = StatusCodes.Status500InternalServerError;
+        var title = "An unexpected error occurred.";
+        var detail = app.Environment.IsDevelopment()
+            ? exception?.Message ?? "An unexpected error occurred."
+            : "An unexpected error occurred.";
+
+        var current = exception;
+        while (current is not null)
+        {
+            if (current is PostgresException pgEx && pgEx.SqlState == "42P01")
+            {
+                statusCode = StatusCodes.Status503ServiceUnavailable;
+                title = "Database Not Migrated";
+                detail = "Database tables are not migrated yet. Restart the API or run 'dotnet ef database update'.";
+                break;
+            }
+
+            if (current is NpgsqlException or SocketException)
+            {
+                statusCode = StatusCodes.Status503ServiceUnavailable;
+                title = "Database Unavailable";
+                detail = "Cannot connect to PostgreSQL on port 5432. Start PostgreSQL and try again.";
+                break;
+            }
+
+            current = current.InnerException;
+        }
+
+        context.Response.StatusCode = statusCode;
+        context.Response.ContentType = "application/problem+json";
+        await context.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Status = statusCode,
+            Title = title,
+            Detail = detail,
+            Instance = context.Request.Path
+        });
+    });
+});
+
 app.UseStaticFiles();
 
 if (app.Environment.IsDevelopment())

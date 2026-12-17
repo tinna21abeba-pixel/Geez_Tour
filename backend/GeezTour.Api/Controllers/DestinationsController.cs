@@ -1,6 +1,7 @@
 using FluentValidation;
 using GeezTour.Api.DTOs.Common;
 using GeezTour.Api.DTOs.Destinations;
+using GeezTour.Api.DTOs.Map;
 using GeezTour.Api.Models;
 using GeezTour.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -13,17 +14,20 @@ namespace GeezTour.Api.Controllers;
 public class DestinationsController : ControllerBase
 {
     private readonly IDestinationService _destinationService;
+    private readonly IMapService _mapService;
     private readonly IValidator<CreateDestinationRequest> _createValidator;
     private readonly IValidator<UpdateDestinationRequest> _updateValidator;
     private readonly IValidator<UpdateDestinationStatusRequest> _statusValidator;
 
     public DestinationsController(
         IDestinationService destinationService,
+        IMapService mapService,
         IValidator<CreateDestinationRequest> createValidator,
         IValidator<UpdateDestinationRequest> updateValidator,
         IValidator<UpdateDestinationStatusRequest> statusValidator)
     {
         _destinationService = destinationService;
+        _mapService = mapService;
         _createValidator = createValidator;
         _updateValidator = updateValidator;
         _statusValidator = statusValidator;
@@ -55,6 +59,26 @@ public class DestinationsController : ControllerBase
         }
 
         return Ok(destination);
+    }
+
+    [AllowAnonymous]
+    [HttpGet("{id:guid}/nearby")]
+    [ProducesResponseType(typeof(IReadOnlyList<MapPlaceDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetNearbyAsync(
+        Guid id,
+        [FromQuery] string? type,
+        [FromQuery] double radiusKm = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _mapService.GetNearbyByDestinationAsync(id, type, radiusKm, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return Problem(detail: result.ErrorMessage, statusCode: result.StatusCode);
+        }
+
+        return Ok(result.Data);
     }
 
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.ContentManager}")]

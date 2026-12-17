@@ -9,17 +9,20 @@ namespace GeezTour.Api.Services;
 public class AuthService : IAuthService
 {
     private readonly UserManager<AppUser> _userManager;
+    private readonly RoleManager<IdentityRole<Guid>> _roleManager;
     private readonly AppDbContext _dbContext;
     private readonly ITokenService _tokenService;
     private readonly IConfiguration _configuration;
 
     public AuthService(
         UserManager<AppUser> userManager,
+        RoleManager<IdentityRole<Guid>> roleManager,
         AppDbContext dbContext,
         ITokenService tokenService,
         IConfiguration configuration)
     {
         _userManager = userManager;
+        _roleManager = roleManager;
         _dbContext = dbContext;
         _tokenService = tokenService;
         _configuration = configuration;
@@ -51,6 +54,11 @@ public class AuthService : IAuthService
         {
             var message = string.Join(" ", createResult.Errors.Select(e => e.Description));
             return AuthOperationResult.Failure(StatusCodes.Status400BadRequest, message);
+        }
+
+        if (!await _roleManager.RoleExistsAsync(AppRoles.Visitor))
+        {
+            await _roleManager.CreateAsync(new IdentityRole<Guid>(AppRoles.Visitor));
         }
 
         await _userManager.AddToRoleAsync(user, AppRoles.Visitor);
