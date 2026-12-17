@@ -21,6 +21,9 @@ import FoodDetailPage from '../features/foods/FoodDetailPage';
 import RestaurantsPage from '../features/restaurants/RestaurantsPage';
 import RestaurantDetailPage from '../features/restaurants/RestaurantDetailPage';
 import FavoritesPage from '../features/favorites/FavoritesPage';
+import TripsListPage from '../features/trips/TripsListPage';
+import TripPlannerPage from '../features/trips/TripPlannerPage';
+import SharedTripPage from '../features/trips/SharedTripPage';
 import MapPage from '../features/map/MapPage';
 
 const queryClient = new QueryClient();
@@ -49,6 +52,23 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <FavoritesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="trips/shared/:token" element={<SharedTripPage />} />
+              <Route
+                path="trips"
+                element={
+                  <ProtectedRoute>
+                    <TripsListPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="trips/:id"
+                element={
+                  <ProtectedRoute>
+                    <TripPlannerPage />
                   </ProtectedRoute>
                 }
               />

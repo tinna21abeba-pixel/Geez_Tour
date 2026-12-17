@@ -55,6 +55,16 @@ export default function Header() {
                 Favorites
               </NavLink>
               <NavLink
+                to="/trips"
+                className={({ isActive }) =>
+                  isActive
+                    ? 'text-brand-green underline decoration-brand-gold decoration-2 underline-offset-4'
+                    : 'text-stone-600 hover:text-brand-green'
+                }
+              >
+                Trips
+              </NavLink>
+              <NavLink
                 to="/profile"
                 className={({ isActive }) =>
                   isActive

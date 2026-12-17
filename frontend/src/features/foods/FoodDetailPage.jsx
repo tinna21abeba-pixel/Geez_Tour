@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { foodsApi } from './foodsApi';
 import FavoriteButton from '../favorites/FavoriteButton';
+import AddToTripButton from '../trips/AddToTripButton';
 import { resolveMediaUrl } from '../../services/apiClient';
 
 export default function FoodDetailPage() {
@@ -84,7 +85,10 @@ export default function FoodDetailPage() {
                 </span>
               ))}
             </div>
-            <FavoriteButton targetType="Food" targetId={food.id} showLabel />
+            <div className="flex flex-wrap items-center gap-3">
+              <FavoriteButton targetType="Food" targetId={food.id} showLabel />
+              <AddToTripButton targetType="Food" targetId={food.id} targetName={food.name} />
+            </div>
           </div>
 
           <h1 className="mt-3 text-3xl font-bold text-stone-900">{food.name}</h1>

@@ -5,6 +5,7 @@ import { MapContainer, TileLayer } from 'react-leaflet';
 import { restaurantsApi } from './restaurantsApi';
 import MarkerClusterLayer from '../map/MarkerClusterLayer';
 import FavoriteButton from '../favorites/FavoriteButton';
+import AddToTripButton from '../trips/AddToTripButton';
 import { resolveMediaUrl } from '../../services/apiClient';
 
 const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -114,8 +115,9 @@ export default function RestaurantDetailPage() {
               <h1 className="mt-3 text-3xl font-bold text-stone-900">{restaurant.name}</h1>
             </div>
 
-            <div className="flex items-start gap-3">
+            <div className="flex flex-wrap items-start gap-3">
               <FavoriteButton targetType="Restaurant" targetId={restaurant.id} showLabel />
+              <AddToTripButton targetType="Restaurant" targetId={restaurant.id} targetName={restaurant.name} />
               <div className="rounded-lg bg-stone-50 px-4 py-2 text-right">
                 <p className="text-xs uppercase text-stone-500">Visitor Rating</p>
                 <p className="text-lg font-bold text-brand-green">
