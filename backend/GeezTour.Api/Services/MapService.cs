@@ -22,63 +22,114 @@ public class MapService : IMapService
         CancellationToken cancellationToken)
     {
         var requestedTypes = ParseTypes(types);
-        if (!requestedTypes.Contains("attraction"))
+        var hasBox = !string.IsNullOrWhiteSpace(bbox);
+        double minLon = 0, minLat = 0, maxLon = 0, maxLat = 0;
+
+        if (hasBox && !TryParseBoundingBox(bbox!, out minLon, out minLat, out maxLon, out maxLat))
         {
-            return ServiceResult<IReadOnlyList<MapPlaceDto>>.Success(
-                StatusCodes.Status200OK,
-                Array.Empty<MapPlaceDto>());
+            return ServiceResult<IReadOnlyList<MapPlaceDto>>.Failure(
+                StatusCodes.Status400BadRequest,
+                "Invalid bbox parameter. Expected 'minLon,minLat,maxLon,maxLat'.");
         }
 
-        var query = _dbContext.Destinations
-            .AsNoTracking()
-            .Include(d => d.Region)
-            .Include(d => d.Category)
-            .Where(d => d.Status == DestinationStatus.Published);
+        var result = new List<MapPlaceDto>();
 
-        if (!string.IsNullOrWhiteSpace(bbox))
+        if (requestedTypes.Contains("attraction"))
         {
-            if (!TryParseBoundingBox(bbox, out var minLon, out var minLat, out var maxLon, out var maxLat))
+            var destQuery = _dbContext.Destinations
+                .AsNoTracking()
+                .Include(d => d.Region)
+                .Include(d => d.Category)
+                .Where(d => d.Status == DestinationStatus.Published);
+
+            if (hasBox)
             {
-                return ServiceResult<IReadOnlyList<MapPlaceDto>>.Failure(
-                    StatusCodes.Status400BadRequest,
-                    "Invalid bbox parameter. Expected 'minLon,minLat,maxLon,maxLat'.");
+                destQuery = destQuery.Where(d =>
+                    d.Longitude >= minLon &&
+                    d.Longitude <= maxLon &&
+                    d.Latitude >= minLat &&
+                    d.Latitude <= maxLat);
             }
 
-            query = query.Where(d =>
-                d.Longitude >= minLon &&
-                d.Longitude <= maxLon &&
-                d.Latitude >= minLat &&
-                d.Latitude <= maxLat);
+            var destinations = await destQuery.ToListAsync(cancellationToken);
+            var coverMap = await GetCoverMapAsync(
+                MediaOwnerType.Destination,
+                destinations.Select(d => d.Id).ToList(),
+                cancellationToken);
+
+            foreach (var d in destinations)
+            {
+                coverMap.TryGetValue(d.Id, out var cover);
+                result.Add(new MapPlaceDto(
+                    d.Id,
+                    "attraction",
+                    d.Slug,
+                    d.Name,
+                    d.Summary,
+                    d.Category.Name,
+                    d.Region.Name,
+                    d.City,
+                    d.Latitude,
+                    d.Longitude,
+                    d.AverageRating,
+                    d.ReviewCount,
+                    cover.Url ?? d.CoverImageUrl,
+                    cover.Alt ?? d.CoverImageAlt ?? d.Name,
+                    null));
+            }
         }
 
-        var destinations = await query
-            .OrderBy(d => d.Name)
-            .ToListAsync(cancellationToken);
-
-        var coverMap = await GetDestinationCoversAsync(destinations.Select(d => d.Id).ToList(), cancellationToken);
-
-        var result = destinations.Select(d =>
+        if (requestedTypes.Contains("accommodation"))
         {
-            coverMap.TryGetValue(d.Id, out var cover);
-            return new MapPlaceDto(
-                d.Id,
-                "attraction",
-                d.Slug,
-                d.Name,
-                d.Summary,
-                d.Category.Name,
-                d.Region.Name,
-                d.City,
-                d.Latitude,
-                d.Longitude,
-                d.AverageRating,
-                d.ReviewCount,
-                cover.Url ?? d.CoverImageUrl,
-                cover.Alt ?? d.CoverImageAlt ?? d.Name,
-                null);
-        }).ToList();
+            var accQuery = _dbContext.Accommodations
+                .AsNoTracking()
+                .Include(a => a.Destination)
+                    .ThenInclude(d => d.Region)
+                .Where(a => a.Status == DestinationStatus.Published);
 
-        return ServiceResult<IReadOnlyList<MapPlaceDto>>.Success(StatusCodes.Status200OK, result);
+            if (hasBox)
+            {
+                accQuery = accQuery.Where(a =>
+                    a.Longitude >= minLon &&
+                    a.Longitude <= maxLon &&
+                    a.Latitude >= minLat &&
+                    a.Latitude <= maxLat);
+            }
+
+            var accommodations = await accQuery.ToListAsync(cancellationToken);
+            var coverMap = await GetCoverMapAsync(
+                MediaOwnerType.Accommodation,
+                accommodations.Select(a => a.Id).ToList(),
+                cancellationToken);
+
+            foreach (var a in accommodations)
+            {
+                coverMap.TryGetValue(a.Id, out var cover);
+                result.Add(new MapPlaceDto(
+                    a.Id,
+                    "accommodation",
+                    a.Slug,
+                    a.Name,
+                    a.Description.Length > 160 ? a.Description[..160] : a.Description,
+                    a.Type.ToString(),
+                    a.Destination.Region.Name,
+                    a.Destination.City ?? a.Destination.Name,
+                    a.Latitude,
+                    a.Longitude,
+                    a.AverageRating,
+                    a.ReviewCount,
+                    cover.Url ?? a.CoverImageUrl,
+                    cover.Alt ?? a.CoverImageAlt ?? a.Name,
+                    null,
+                    a.PriceMin,
+                    a.PriceMax,
+                    a.Currency));
+            }
+        }
+
+        return ServiceResult<IReadOnlyList<MapPlaceDto>>.Success(
+            StatusCodes.Status200OK,
+            result.OrderBy(p => p.Name).ToList());
     }
 
     public async Task<ServiceResult<IReadOnlyList<MapPlaceDto>>> GetNearbyByDestinationAsync(
@@ -132,80 +183,143 @@ public class MapService : IMapService
         }
 
         var requestedTypes = ParseTypes(type);
-        if (!requestedTypes.Contains("attraction"))
-        {
-            return ServiceResult<IReadOnlyList<MapPlaceDto>>.Success(
-                StatusCodes.Status200OK,
-                Array.Empty<MapPlaceDto>());
-        }
-
         var origin = new Point(longitude, latitude) { SRID = 4326 };
         var radiusMeters = radiusKm * 1000.0;
+        var result = new List<MapPlaceDto>();
 
-        var nearbyRows = await _dbContext.Destinations
-            .AsNoTracking()
-            .Where(d =>
-                d.Status == DestinationStatus.Published &&
-                (!excludeDestinationId.HasValue || d.Id != excludeDestinationId.Value) &&
-                d.Location.IsWithinDistance(origin, radiusMeters))
-            .OrderBy(d => d.Location.Distance(origin))
-            .Select(d => new
-            {
-                d.Id,
-                d.Slug,
-                d.Name,
-                d.Summary,
-                CategoryName = d.Category.Name,
-                RegionName = d.Region.Name,
-                d.City,
-                d.Latitude,
-                d.Longitude,
-                d.AverageRating,
-                d.ReviewCount,
-                d.CoverImageUrl,
-                d.CoverImageAlt,
-                DistanceMeters = d.Location.Distance(origin)
-            })
-            .ToListAsync(cancellationToken);
-
-        var coverMap = await GetDestinationCoversAsync(nearbyRows.Select(r => r.Id).ToList(), cancellationToken);
-
-        var result = nearbyRows.Select(r =>
+        if (requestedTypes.Contains("attraction"))
         {
-            coverMap.TryGetValue(r.Id, out var cover);
-            return new MapPlaceDto(
-                r.Id,
-                "attraction",
-                r.Slug,
-                r.Name,
-                r.Summary,
-                r.CategoryName,
-                r.RegionName,
-                r.City,
-                r.Latitude,
-                r.Longitude,
-                r.AverageRating,
-                r.ReviewCount,
-                cover.Url ?? r.CoverImageUrl,
-                cover.Alt ?? r.CoverImageAlt ?? r.Name,
-                Math.Round(r.DistanceMeters / 1000.0, 2));
-        }).ToList();
+            var nearbyDestinations = await _dbContext.Destinations
+                .AsNoTracking()
+                .Where(d =>
+                    d.Status == DestinationStatus.Published &&
+                    (!excludeDestinationId.HasValue || d.Id != excludeDestinationId.Value) &&
+                    d.Location.IsWithinDistance(origin, radiusMeters))
+                .OrderBy(d => d.Location.Distance(origin))
+                .Select(d => new
+                {
+                    d.Id,
+                    d.Slug,
+                    d.Name,
+                    d.Summary,
+                    CategoryName = d.Category.Name,
+                    RegionName = d.Region.Name,
+                    d.City,
+                    d.Latitude,
+                    d.Longitude,
+                    d.AverageRating,
+                    d.ReviewCount,
+                    d.CoverImageUrl,
+                    d.CoverImageAlt,
+                    DistanceMeters = d.Location.Distance(origin)
+                })
+                .ToListAsync(cancellationToken);
 
-        return ServiceResult<IReadOnlyList<MapPlaceDto>>.Success(StatusCodes.Status200OK, result);
+            var coverMap = await GetCoverMapAsync(
+                MediaOwnerType.Destination,
+                nearbyDestinations.Select(r => r.Id).ToList(),
+                cancellationToken);
+
+            foreach (var r in nearbyDestinations)
+            {
+                coverMap.TryGetValue(r.Id, out var cover);
+                result.Add(new MapPlaceDto(
+                    r.Id,
+                    "attraction",
+                    r.Slug,
+                    r.Name,
+                    r.Summary,
+                    r.CategoryName,
+                    r.RegionName,
+                    r.City,
+                    r.Latitude,
+                    r.Longitude,
+                    r.AverageRating,
+                    r.ReviewCount,
+                    cover.Url ?? r.CoverImageUrl,
+                    cover.Alt ?? r.CoverImageAlt ?? r.Name,
+                    Math.Round(r.DistanceMeters / 1000.0, 2)));
+            }
+        }
+
+        if (requestedTypes.Contains("accommodation"))
+        {
+            var nearbyAccommodations = await _dbContext.Accommodations
+                .AsNoTracking()
+                .Where(a =>
+                    a.Status == DestinationStatus.Published &&
+                    a.Location.IsWithinDistance(origin, radiusMeters))
+                .OrderBy(a => a.Location.Distance(origin))
+                .Select(a => new
+                {
+                    a.Id,
+                    a.Slug,
+                    a.Name,
+                    a.Description,
+                    TypeName = a.Type.ToString(),
+                    RegionName = a.Destination.Region.Name,
+                    CityName = a.Destination.City ?? a.Destination.Name,
+                    a.Latitude,
+                    a.Longitude,
+                    a.AverageRating,
+                    a.ReviewCount,
+                    a.CoverImageUrl,
+                    a.CoverImageAlt,
+                    a.PriceMin,
+                    a.PriceMax,
+                    a.Currency,
+                    DistanceMeters = a.Location.Distance(origin)
+                })
+                .ToListAsync(cancellationToken);
+
+            var coverMap = await GetCoverMapAsync(
+                MediaOwnerType.Accommodation,
+                nearbyAccommodations.Select(r => r.Id).ToList(),
+                cancellationToken);
+
+            foreach (var a in nearbyAccommodations)
+            {
+                coverMap.TryGetValue(a.Id, out var cover);
+                result.Add(new MapPlaceDto(
+                    a.Id,
+                    "accommodation",
+                    a.Slug,
+                    a.Name,
+                    a.Description.Length > 160 ? a.Description[..160] : a.Description,
+                    a.TypeName,
+                    a.RegionName,
+                    a.CityName,
+                    a.Latitude,
+                    a.Longitude,
+                    a.AverageRating,
+                    a.ReviewCount,
+                    cover.Url ?? a.CoverImageUrl,
+                    cover.Alt ?? a.CoverImageAlt ?? a.Name,
+                    Math.Round(a.DistanceMeters / 1000.0, 2),
+                    a.PriceMin,
+                    a.PriceMax,
+                    a.Currency));
+            }
+        }
+
+        return ServiceResult<IReadOnlyList<MapPlaceDto>>.Success(
+            StatusCodes.Status200OK,
+            result.OrderBy(p => p.DistanceKm ?? double.MaxValue).ThenBy(p => p.Name).ToList());
     }
 
-    private async Task<Dictionary<Guid, (string? Url, string? Alt)>> GetDestinationCoversAsync(
-        List<Guid> destinationIds,
+    private async Task<Dictionary<Guid, (string? Url, string? Alt)>> GetCoverMapAsync(
+        MediaOwnerType ownerType,
+        List<Guid> ownerIds,
         CancellationToken cancellationToken)
     {
-        if (destinationIds.Count == 0)
+        if (ownerIds.Count == 0)
         {
             return new Dictionary<Guid, (string?, string?)>();
         }
 
         var mediaRows = await _dbContext.Media
             .AsNoTracking()
-            .Where(m => m.OwnerType == MediaOwnerType.Destination && destinationIds.Contains(m.OwnerId))
+            .Where(m => m.OwnerType == ownerType && ownerIds.Contains(m.OwnerId))
             .OrderByDescending(m => m.IsCover)
             .ThenBy(m => m.SortOrder)
             .ThenBy(m => m.CreatedAt)

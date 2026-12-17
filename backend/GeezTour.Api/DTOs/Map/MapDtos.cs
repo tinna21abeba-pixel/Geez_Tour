@@ -15,4 +15,7 @@ public record MapPlaceDto(
     int ReviewCount,
     string? ImageUrl,
     string? ImageAlt,
-    double? DistanceKm);
+    double? DistanceKm,
+    decimal? PriceMin = null,
+    decimal? PriceMax = null,
+    string? Currency = null);

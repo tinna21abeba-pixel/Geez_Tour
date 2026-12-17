@@ -11,10 +11,14 @@ namespace GeezTour.Api.Controllers;
 public class LookupsController : ControllerBase
 {
     private readonly IDestinationService _destinationService;
+    private readonly IAccommodationService _accommodationService;
 
-    public LookupsController(IDestinationService destinationService)
+    public LookupsController(
+        IDestinationService destinationService,
+        IAccommodationService accommodationService)
     {
         _destinationService = destinationService;
+        _accommodationService = accommodationService;
     }
 
     [HttpGet("regions")]
@@ -31,5 +35,13 @@ public class LookupsController : ControllerBase
     {
         var categories = await _destinationService.GetCategoriesAsync(cancellationToken);
         return Ok(categories);
+    }
+
+    [HttpGet("facilities")]
+    [ProducesResponseType(typeof(IReadOnlyList<LookupItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<LookupItemDto>>> GetFacilitiesAsync(CancellationToken cancellationToken)
+    {
+        var facilities = await _accommodationService.GetFacilitiesAsync(cancellationToken);
+        return Ok(facilities);
     }
 }

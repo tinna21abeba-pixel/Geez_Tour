@@ -24,6 +24,7 @@ public static class SeedData
 
         await SeedIdentityAsync(provider);
         await SeedLookupsAndDestinationsAsync(dbContext);
+        await SeedFacilitiesAndAccommodationsAsync(dbContext);
     }
 
     private static async Task SeedIdentityAsync(IServiceProvider provider)
@@ -404,6 +405,330 @@ public static class SeedData
                 await dbContext.SaveChangesAsync();
             }
         }
+    }
+
+    private static async Task SeedFacilitiesAndAccommodationsAsync(AppDbContext dbContext)
+    {
+        var facilitySeeds = new[]
+        {
+            new Facility { Slug = "wifi", Name = "Wi-Fi", Description = "Wireless internet access in rooms and common areas." },
+            new Facility { Slug = "breakfast", Name = "Breakfast Included", Description = "Complimentary morning breakfast." },
+            new Facility { Slug = "airport-shuttle", Name = "Airport Shuttle", Description = "Scheduled or on-request airport transfers." },
+            new Facility { Slug = "restaurant", Name = "Restaurant", Description = "On-site dining serving Ethiopian and international dishes." },
+            new Facility { Slug = "parking", Name = "Free Parking", Description = "Secure private parking for guests." },
+            new Facility { Slug = "hot-shower", Name = "Hot Shower", Description = "Reliable hot water showers." },
+            new Facility { Slug = "garden", Name = "Garden Terrace", Description = "Outdoor garden or scenic terrace." },
+            new Facility { Slug = "tour-desk", Name = "Tour Desk", Description = "Local guide and excursion assistance." }
+        };
+
+        foreach (var seed in facilitySeeds)
+        {
+            if (!await dbContext.Facilities.IgnoreQueryFilters().AnyAsync(f => f.Slug == seed.Slug))
+            {
+                dbContext.Facilities.Add(seed);
+            }
+        }
+
+        await dbContext.SaveChangesAsync();
+
+        var facilities = await dbContext.Facilities.ToDictionaryAsync(f => f.Slug, f => f.Id);
+        var destinations = await dbContext.Destinations.ToDictionaryAsync(d => d.Slug, d => d.Id);
+
+        var accommodationSeeds = new[]
+        {
+            CreateSeedAccommodation(
+                "mezena-resort-lalibela",
+                "Mezena Resort and Spa",
+                "Hillside resort offering sweeping views over the Lasta mountains, stone cottages, and a serene spa just minutes from the rock-hewn churches.",
+                AccommodationType.Resort,
+                destinations["lalibela"],
+                "Kuriftu Road, Lalibela",
+                12.0256,
+                39.0412,
+                "+251 33 336 0880",
+                "stay@mezenalalibela.et",
+                "https://mezenalalibela.example.et",
+                110,
+                195,
+                "USD",
+                4,
+                4.8m,
+                64,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopia_-_sunset_at_Church_of_Saint_George,_Lalibela_01.jpg?width=1200",
+                "Scenic hillside near Lalibela",
+                [facilities["wifi"], facilities["breakfast"], facilities["airport-shuttle"], facilities["restaurant"], facilities["garden"], facilities["hot-shower"]]),
+            CreateSeedAccommodation(
+                "tukul-village-lalibela",
+                "Tukul Village Hotel",
+                "Traditional circular two-story stone tukuls designed in authentic northern Ethiopian highland style within walking distance of Bete Giyorgis.",
+                AccommodationType.Traditional,
+                destinations["lalibela"],
+                "Church Trail, Lalibela",
+                12.0352,
+                39.0491,
+                "+251 33 336 0114",
+                "bookings@tukulvillage.et",
+                null,
+                55,
+                95,
+                "USD",
+                3,
+                4.6m,
+                52,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Bete_Giyorgis_03.jpg?width=1200",
+                "Traditional Lalibela architecture",
+                [facilities["wifi"], facilities["breakfast"], facilities["restaurant"], facilities["hot-shower"], facilities["tour-desk"]]),
+            CreateSeedAccommodation(
+                "lalibela-stone-guesthouse",
+                "Lasta Sunrise Guest House",
+                "Friendly family-run guest house offering clean rooms, home-cooked injera breakfasts, and guided church walks.",
+                AccommodationType.GuestHouse,
+                destinations["lalibela"],
+                "Center Market Road, Lalibela",
+                12.0298,
+                39.0518,
+                "+251 91 142 3301",
+                "hello@lastasunrise.et",
+                null,
+                25,
+                45,
+                "USD",
+                null,
+                4.5m,
+                39,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopia_-_sunset_at_Church_of_Saint_George,_Lalibela_02.jpg?width=1200",
+                "View around Lalibela town",
+                [facilities["wifi"], facilities["breakfast"], facilities["hot-shower"], facilities["tour-desk"]]),
+            CreateSeedAccommodation(
+                "gondar-hills-resort",
+                "Gondar Hills Resort",
+                "Upscale hillside property overlooking Gondar with panoramic terraces, full-service restaurant, and spacious modern suites.",
+                AccommodationType.Luxury,
+                destinations["gondar"],
+                "Hilltop Drive, Gondar",
+                12.6125,
+                37.4582,
+                "+251 58 111 4500",
+                "reservations@gondarhills.et",
+                "https://gondarhills.example.et",
+                130,
+                240,
+                "USD",
+                5,
+                4.7m,
+                71,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Church_of_Debra_Berhan_Selassie_01.jpg?width=1200",
+                "Historic stone architecture in Gondar",
+                [facilities["wifi"], facilities["breakfast"], facilities["airport-shuttle"], facilities["restaurant"], facilities["parking"], facilities["hot-shower"], facilities["garden"]]),
+            CreateSeedAccommodation(
+                "fasil-heritage-hotel",
+                "Fasil Heritage Hotel",
+                "Comfortable central hotel located a short walk from Fasil Ghebbi Royal Enclosure with reliable Wi-Fi and airport transfers.",
+                AccommodationType.Standard,
+                destinations["gondar"],
+                "Piazza Avenue, Gondar",
+                12.6012,
+                37.4694,
+                "+251 58 111 2290",
+                "desk@fasilheritage.et",
+                null,
+                48,
+                85,
+                "USD",
+                3,
+                4.3m,
+                41,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/ET_Gondar_asv2018-02_img42_Debre_Berhan_Selassie.jpg?width=1200",
+                "Gondar heritage stay",
+                [facilities["wifi"], facilities["breakfast"], facilities["parking"], facilities["hot-shower"]]),
+            CreateSeedAccommodation(
+                "yeha-heritage-axum",
+                "Yeha Heritage Hotel",
+                "Classic hotel situated on a quiet ridge overlooking Axum's Northern Stelae Park with courtyard dining and tour support.",
+                AccommodationType.Standard,
+                destinations["axum"],
+                "Stelae Park Road, Axum",
+                14.1264,
+                38.7195,
+                "+251 34 775 2310",
+                "stay@yehaheritage.et",
+                null,
+                50,
+                90,
+                "USD",
+                3,
+                4.4m,
+                35,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Rome_Stele.jpg?width=1200",
+                "View near Northern Stelae Park in Axum",
+                [facilities["wifi"], facilities["breakfast"], facilities["restaurant"], facilities["parking"], facilities["tour-desk"]]),
+            CreateSeedAccommodation(
+                "harar-jugol-traditional-house",
+                "Rewda Cultural Guest House",
+                "Restored traditional Harari residence inside the Jugol city walls featuring hand-painted alcoves, woven baskets, and fresh Harari coffee.",
+                AccommodationType.Traditional,
+                destinations["harar"],
+                "Jugol Old Town, Harar",
+                9.3118,
+                42.1205,
+                "+251 25 666 1940",
+                "stay@rewdahouse.et",
+                null,
+                35,
+                65,
+                "USD",
+                null,
+                4.8m,
+                49,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Town_of_Harar_with_Citywall.jpg?width=1200",
+                "Traditional house inside Harar Jugol",
+                [facilities["wifi"], facilities["breakfast"], facilities["garden"], facilities["tour-desk"]]),
+            CreateSeedAccommodation(
+                "simien-lodge",
+                "Simien Eco Lodge",
+                "High-altitude mountain lodge perched at 3,260 meters inside Simien Mountains National Park with fireplace lounges and trail access.",
+                AccommodationType.Resort,
+                destinations["simien-mountains"],
+                "Buyit Ras, Simien Mountains National Park",
+                13.1924,
+                38.0542,
+                "+251 58 117 0300",
+                "bookings@simieneco.et",
+                null,
+                140,
+                220,
+                "USD",
+                4,
+                4.9m,
+                88,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Simien_Mountains,_Ethiopia.jpg?width=1200",
+                "Simien Mountains escarpment lodge",
+                [facilities["breakfast"], facilities["restaurant"], facilities["hot-shower"], facilities["tour-desk"]]),
+            CreateSeedAccommodation(
+                "tana-lakeside-resort",
+                "Tana Waterfront Resort",
+                "Relaxed lakeside resort along the palm-lined shore of Lake Tana in Bahir Dar with boat jetty access to island monasteries.",
+                AccommodationType.Luxury,
+                destinations["lake-tana"],
+                "Lake Shore Drive, Bahir Dar",
+                11.5992,
+                37.3865,
+                "+251 58 220 7700",
+                "info@tanawaterfront.et",
+                null,
+                115,
+                210,
+                "USD",
+                4,
+                4.7m,
+                63,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Blue_Nile_Falls_Ethiopia.jpg?width=1200",
+                "Lake Tana and Blue Nile region",
+                [facilities["wifi"], facilities["breakfast"], facilities["airport-shuttle"], facilities["restaurant"], facilities["parking"], facilities["garden"]]),
+            CreateSeedAccommodation(
+                "bale-budget-backpackers",
+                "Dinsho Basecamp Hostel",
+                "Affordable eco-friendly rooms and dorms near Bale Mountains park headquarters for trekkers and wildlife researchers.",
+                AccommodationType.Budget,
+                destinations["bale-mountains"],
+                "Main Road, Dinsho",
+                6.8891,
+                39.7795,
+                "+251 22 665 0821",
+                "camp@dinshobasecamp.et",
+                null,
+                18,
+                35,
+                "USD",
+                null,
+                4.2m,
+                27,
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopian_wolf_(Canis_simensis_citernii)_2.jpg?width=1200",
+                "Basecamp near Bale Mountains National Park",
+                [facilities["breakfast"], facilities["parking"], facilities["hot-shower"], facilities["tour-desk"]])
+        };
+
+        foreach (var seed in accommodationSeeds)
+        {
+            var existing = await dbContext.Accommodations
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(a => a.Slug == seed.Slug);
+
+            if (existing is null)
+            {
+                dbContext.Accommodations.Add(seed);
+                await dbContext.SaveChangesAsync();
+                existing = seed;
+            }
+
+            var hasMedia = await dbContext.Media.AnyAsync(
+                m => m.OwnerType == MediaOwnerType.Accommodation && m.OwnerId == existing.Id);
+
+            if (!hasMedia && !string.IsNullOrWhiteSpace(seed.CoverImageUrl))
+            {
+                dbContext.Media.Add(new Media
+                {
+                    OwnerType = MediaOwnerType.Accommodation,
+                    OwnerId = existing.Id,
+                    Url = seed.CoverImageUrl,
+                    AltText = seed.CoverImageAlt ?? existing.Name,
+                    SortOrder = 0,
+                    IsCover = true
+                });
+                await dbContext.SaveChangesAsync();
+            }
+        }
+    }
+
+    private static Accommodation CreateSeedAccommodation(
+        string slug,
+        string name,
+        string description,
+        AccommodationType type,
+        Guid destinationId,
+        string address,
+        double latitude,
+        double longitude,
+        string? phone,
+        string? email,
+        string? website,
+        decimal priceMin,
+        decimal priceMax,
+        string currency,
+        short? starRating,
+        decimal averageRating,
+        int reviewCount,
+        string coverImageUrl,
+        string coverImageAlt,
+        List<Guid> facilityIds)
+    {
+        return new Accommodation
+        {
+            Slug = slug,
+            Name = name,
+            Description = description,
+            Type = type,
+            DestinationId = destinationId,
+            Address = address,
+            Latitude = latitude,
+            Longitude = longitude,
+            Location = new Point(longitude, latitude) { SRID = 4326 },
+            Phone = phone,
+            Email = email,
+            Website = website,
+            PriceMin = priceMin,
+            PriceMax = priceMax,
+            Currency = currency,
+            StarRating = starRating,
+            AverageRating = averageRating,
+            ReviewCount = reviewCount,
+            CoverImageUrl = coverImageUrl,
+            CoverImageAlt = coverImageAlt,
+            Status = DestinationStatus.Published,
+            AccommodationFacilities = facilityIds
+                .Select(fid => new AccommodationFacility { FacilityId = fid })
+                .ToList()
+        };
     }
 
     private sealed record DestinationSeed(Destination Destination, IReadOnlyList<(string Url, string AltText)> Gallery);

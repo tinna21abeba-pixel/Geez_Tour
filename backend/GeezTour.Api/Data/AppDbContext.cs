@@ -15,6 +15,9 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     public DbSet<Region> Regions => Set<Region>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Destination> Destinations => Set<Destination>();
+    public DbSet<Facility> Facilities => Set<Facility>();
+    public DbSet<Accommodation> Accommodations => Set<Accommodation>();
+    public DbSet<AccommodationFacility> AccommodationFacilities => Set<AccommodationFacility>();
     public DbSet<Media> Media => Set<Media>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -113,6 +116,66 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
             entity.Property(m => m.PublicId).HasMaxLength(255);
             entity.Property(m => m.AltText).HasMaxLength(250);
             entity.HasIndex(m => new { m.OwnerType, m.OwnerId });
+        });
+
+        builder.Entity<Facility>(entity =>
+        {
+            entity.ToTable("facilities");
+            entity.HasKey(f => f.Id);
+            entity.Property(f => f.Slug).HasMaxLength(150).IsRequired();
+            entity.Property(f => f.Name).HasMaxLength(200).IsRequired();
+            entity.HasIndex(f => f.Slug).IsUnique();
+            entity.HasQueryFilter(f => !f.IsDeleted);
+        });
+
+        builder.Entity<Accommodation>(entity =>
+        {
+            entity.ToTable("accommodations");
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.Slug).HasMaxLength(150).IsRequired();
+            entity.Property(a => a.Name).HasMaxLength(200).IsRequired();
+            entity.Property(a => a.Type).HasConversion<string>().HasMaxLength(30).IsRequired();
+            entity.Property(a => a.Address).HasMaxLength(300);
+            entity.Property(a => a.Phone).HasMaxLength(50);
+            entity.Property(a => a.Email).HasMaxLength(200);
+            entity.Property(a => a.Website).HasMaxLength(300);
+            entity.Property(a => a.PriceMin).HasColumnType("numeric(10,2)");
+            entity.Property(a => a.PriceMax).HasColumnType("numeric(10,2)");
+            entity.Property(a => a.Currency).HasMaxLength(3).IsRequired();
+            entity.Property(a => a.CoverImageUrl).HasMaxLength(500);
+            entity.Property(a => a.CoverImageAlt).HasMaxLength(250);
+            entity.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(a => a.AverageRating).HasColumnType("numeric(2,1)");
+            entity.Property(a => a.Location).HasColumnType("geography(Point, 4326)");
+
+            entity.HasIndex(a => a.Slug).IsUnique();
+            entity.HasIndex(a => a.Location).HasMethod("gist");
+            entity.HasIndex(a => new { a.Status, a.Type, a.PriceMin });
+
+            entity.HasOne(a => a.Destination)
+                .WithMany()
+                .HasForeignKey(a => a.DestinationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasQueryFilter(a => !a.IsDeleted);
+        });
+
+        builder.Entity<AccommodationFacility>(entity =>
+        {
+            entity.ToTable("accommodation_facilities");
+            entity.HasKey(af => new { af.AccommodationId, af.FacilityId });
+
+            entity.HasOne(af => af.Accommodation)
+                .WithMany(a => a.AccommodationFacilities)
+                .HasForeignKey(af => af.AccommodationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(af => af.Facility)
+                .WithMany(f => f.AccommodationFacilities)
+                .HasForeignKey(af => af.FacilityId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(af => !af.Accommodation.IsDeleted && !af.Facility.IsDeleted);
         });
     }
 }

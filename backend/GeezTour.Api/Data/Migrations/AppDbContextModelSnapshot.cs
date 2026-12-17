@@ -25,6 +25,133 @@ namespace GeezTour.Api.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("GeezTour.Api.Models.Accommodation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<decimal>("AverageRating")
+                        .HasColumnType("numeric(2,1)");
+
+                    b.Property<string>("CoverImageAlt")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("CoverImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("DestinationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<Point>("Location")
+                        .IsRequired()
+                        .HasColumnType("geography(Point, 4326)");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<decimal>("PriceMax")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal>("PriceMin")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<int>("ReviewCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<short?>("StarRating")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinationId");
+
+                    b.HasIndex("Location");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Location"), "gist");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "Type", "PriceMin");
+
+                    b.ToTable("accommodations", (string)null);
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.AccommodationFacility", b =>
+                {
+                    b.Property<Guid>("AccommodationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("AccommodationId", "FacilityId");
+
+                    b.HasIndex("FacilityId");
+
+                    b.ToTable("accommodation_facilities", (string)null);
+                });
+
             modelBuilder.Entity("GeezTour.Api.Models.AppUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -256,6 +383,42 @@ namespace GeezTour.Api.Data.Migrations
                     b.HasIndex("Status", "CategoryId", "RegionId");
 
                     b.ToTable("destinations", (string)null);
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.Facility", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("facilities", (string)null);
                 });
 
             modelBuilder.Entity("GeezTour.Api.Models.Media", b =>
@@ -507,6 +670,36 @@ namespace GeezTour.Api.Data.Migrations
                     b.ToTable("user_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("GeezTour.Api.Models.Accommodation", b =>
+                {
+                    b.HasOne("GeezTour.Api.Models.Destination", "Destination")
+                        .WithMany()
+                        .HasForeignKey("DestinationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Destination");
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.AccommodationFacility", b =>
+                {
+                    b.HasOne("GeezTour.Api.Models.Accommodation", "Accommodation")
+                        .WithMany("AccommodationFacilities")
+                        .HasForeignKey("AccommodationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GeezTour.Api.Models.Facility", "Facility")
+                        .WithMany("AccommodationFacilities")
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Accommodation");
+
+                    b.Navigation("Facility");
+                });
+
             modelBuilder.Entity("GeezTour.Api.Models.Destination", b =>
                 {
                     b.HasOne("GeezTour.Api.Models.Category", "Category")
@@ -588,6 +781,11 @@ namespace GeezTour.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("GeezTour.Api.Models.Accommodation", b =>
+                {
+                    b.Navigation("AccommodationFacilities");
+                });
+
             modelBuilder.Entity("GeezTour.Api.Models.AppUser", b =>
                 {
                     b.Navigation("RefreshTokens");
@@ -596,6 +794,11 @@ namespace GeezTour.Api.Data.Migrations
             modelBuilder.Entity("GeezTour.Api.Models.Category", b =>
                 {
                     b.Navigation("Destinations");
+                });
+
+            modelBuilder.Entity("GeezTour.Api.Models.Facility", b =>
+                {
+                    b.Navigation("AccommodationFacilities");
                 });
 
             modelBuilder.Entity("GeezTour.Api.Models.Region", b =>

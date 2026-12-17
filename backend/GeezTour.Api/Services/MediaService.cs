@@ -67,6 +67,14 @@ public class MediaService : IMediaService
                 return ServiceResult<MediaItemDto>.Failure(StatusCodes.Status404NotFound, "Destination not found.");
             }
         }
+        else if (request.OwnerType == MediaOwnerType.Accommodation)
+        {
+            var exists = await _dbContext.Accommodations.AnyAsync(a => a.Id == request.OwnerId, cancellationToken);
+            if (!exists)
+            {
+                return ServiceResult<MediaItemDto>.Failure(StatusCodes.Status404NotFound, "Accommodation not found.");
+            }
+        }
 
         var (url, publicId, uploadError) = await StoreImageAsync(request.File, request.OwnerType, cancellationToken);
         if (uploadError is not null)
@@ -174,26 +182,45 @@ public class MediaService : IMediaService
         Media? coverMedia,
         CancellationToken cancellationToken)
     {
-        if (ownerType != MediaOwnerType.Destination)
+        if (ownerType == MediaOwnerType.Destination)
         {
+            var destination = await _dbContext.Destinations.FirstOrDefaultAsync(d => d.Id == ownerId, cancellationToken);
+            if (destination is null)
+            {
+                return;
+            }
+
+            if (coverMedia is null)
+            {
+                destination.CoverImageUrl = null;
+                destination.CoverImageAlt = null;
+            }
+            else if (coverMedia.IsCover)
+            {
+                destination.CoverImageUrl = coverMedia.Url;
+                destination.CoverImageAlt = coverMedia.AltText ?? destination.Name;
+            }
             return;
         }
 
-        var destination = await _dbContext.Destinations.FirstOrDefaultAsync(d => d.Id == ownerId, cancellationToken);
-        if (destination is null)
+        if (ownerType == MediaOwnerType.Accommodation)
         {
-            return;
-        }
+            var accommodation = await _dbContext.Accommodations.FirstOrDefaultAsync(a => a.Id == ownerId, cancellationToken);
+            if (accommodation is null)
+            {
+                return;
+            }
 
-        if (coverMedia is null)
-        {
-            destination.CoverImageUrl = null;
-            destination.CoverImageAlt = null;
-        }
-        else if (coverMedia.IsCover)
-        {
-            destination.CoverImageUrl = coverMedia.Url;
-            destination.CoverImageAlt = coverMedia.AltText ?? destination.Name;
+            if (coverMedia is null)
+            {
+                accommodation.CoverImageUrl = null;
+                accommodation.CoverImageAlt = null;
+            }
+            else if (coverMedia.IsCover)
+            {
+                accommodation.CoverImageUrl = coverMedia.Url;
+                accommodation.CoverImageAlt = coverMedia.AltText ?? accommodation.Name;
+            }
         }
     }
 
