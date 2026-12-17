@@ -14,6 +14,8 @@ import EditDestinationPage from '../features/admin/EditDestinationPage';
 import AdminPage from '../features/admin/AdminPage';
 import DestinationsPage from '../features/destinations/DestinationsPage';
 import DestinationDetailPage from '../features/destinations/DestinationDetailPage';
+import AccommodationsPage from '../features/accommodations/AccommodationsPage';
+import AccommodationDetailPage from '../features/accommodations/AccommodationDetailPage';
 import MapPage from '../features/map/MapPage';
 
 const queryClient = new QueryClient();
@@ -29,7 +31,8 @@ export default function App() {
               <Route path="destinations" element={<DestinationsPage />} />
               <Route path="destinations/:slug" element={<DestinationDetailPage />} />
               <Route path="map" element={<MapPage />} />
-              <Route path="accommodations" element={<PlaceholderPage title="Accommodations" />} />
+              <Route path="accommodations" element={<AccommodationsPage />} />
+              <Route path="accommodations/:slug" element={<AccommodationDetailPage />} />
               <Route path="foods" element={<PlaceholderPage title="Traditional Foods" />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="register" element={<RegisterPage />} />

@@ -26,7 +26,15 @@ function escapeHtml(value) {
 function buildPopupHtml(place) {
   const imageUrl = resolveMediaUrl(place.imageUrl);
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`;
-  const detailPath = `/destinations/${encodeURIComponent(place.slug)}`;
+  const detailPath =
+    place.type === 'accommodation'
+      ? `/accommodations/${encodeURIComponent(place.slug)}`
+      : `/destinations/${encodeURIComponent(place.slug)}`;
+  const typeLabel = place.type === 'accommodation' ? 'Accommodation' : 'Attraction';
+  const priceLine =
+    place.type === 'accommodation' && place.priceMin !== null && place.priceMin !== undefined
+      ? `<p style="margin:4px 0;font-size:12px;font-weight:600;color:#8C4A27;">${place.priceMin} - ${place.priceMax} ${escapeHtml(place.currency || 'USD')} / night</p>`
+      : '';
   const distanceLine =
     place.distanceKm !== null && place.distanceKm !== undefined
       ? `<p style="margin:4px 0;font-size:12px;font-weight:600;color:#1B4332;">Distance: ${place.distanceKm} km</p>`
@@ -40,7 +48,7 @@ function buildPopupHtml(place) {
     <div style="min-width:210px;max-width:240px;font-family:system-ui,sans-serif;">
       ${imageBlock}
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#8C4A27;">
-        ${escapeHtml(place.category)} - ${escapeHtml(place.region)}
+        ${typeLabel} · ${escapeHtml(place.category)} - ${escapeHtml(place.region)}
       </div>
       <h3 style="margin:4px 0;font-size:15px;font-weight:700;color:#1c1917;">
         ${escapeHtml(place.name)}
@@ -48,6 +56,7 @@ function buildPopupHtml(place) {
       <p style="margin:4px 0;font-size:12px;color:#57534e;line-height:1.4;">
         ${escapeHtml(place.summary)}
       </p>
+      ${priceLine}
       ${distanceLine}
       <div style="margin-top:8px;display:flex;gap:10px;font-size:12px;font-weight:600;">
         <a href="${detailPath}" style="color:#1B4332;text-decoration:underline;">View Details</a>

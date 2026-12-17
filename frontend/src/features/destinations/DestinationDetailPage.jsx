@@ -27,7 +27,13 @@ export default function DestinationDetailPage() {
 
   const { data: nearbyPlaces = [] } = useQuery({
     queryKey: ['destination-nearby', destination?.id],
-    queryFn: () => mapApi.getNearbyByDestination(destination.id, { radiusKm: 200 }),
+    queryFn: () => mapApi.getNearbyByDestination(destination.id, { type: 'attraction', radiusKm: 200 }),
+    enabled: Boolean(destination?.id)
+  });
+
+  const { data: nearbyAccommodations = [] } = useQuery({
+    queryKey: ['destination-nearby-accommodations', destination?.id],
+    queryFn: () => mapApi.getNearbyByDestination(destination.id, { type: 'accommodation', radiusKm: 25 }),
     enabled: Boolean(destination?.id)
   });
 
@@ -295,6 +301,40 @@ export default function DestinationDetailPage() {
               </MapContainer>
             </div>
           </div>
+
+          {nearbyAccommodations.length > 0 && (
+            <div className="mt-8">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-lg font-semibold text-stone-900">Nearby Accommodations</h2>
+                <Link
+                  to={`/accommodations?destination=${destination.slug}`}
+                  className="text-xs font-semibold text-brand-green hover:underline"
+                >
+                  View all nearby stays
+                </Link>
+              </div>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {nearbyAccommodations.map((place) => (
+                  <Link
+                    key={place.id}
+                    to={`/accommodations/${place.slug}`}
+                    className="rounded-lg border border-stone-200 p-4 hover:border-brand-gold"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold uppercase text-brand-earth">{place.category}</span>
+                      <span className="font-semibold text-brand-green">{place.distanceKm} km away</span>
+                    </div>
+                    <p className="mt-1 font-bold text-stone-900">{place.name}</p>
+                    {place.priceMin !== null && place.priceMin !== undefined && (
+                      <p className="mt-1 text-xs font-medium text-stone-700">
+                        {place.priceMin} - {place.priceMax} {place.currency} / night
+                      </p>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
 
           {nearbyPlaces.length > 0 && (
             <div className="mt-8">

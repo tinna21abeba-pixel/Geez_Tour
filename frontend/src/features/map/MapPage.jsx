@@ -409,12 +409,20 @@ export default function MapPage() {
           {selectedPlace && (
             <div className="mt-3 rounded-lg border border-brand-gold bg-brand-cream p-3 text-xs">
               <p className="font-semibold uppercase text-brand-earth">
-                {selectedPlace.category} - {selectedPlace.region}
+                {selectedPlace.type === 'accommodation' ? 'Accommodation' : 'Attraction'} · {selectedPlace.category} - {selectedPlace.region}
               </p>
               <p className="mt-1 text-sm font-bold text-stone-900">{selectedPlace.name}</p>
               <p className="mt-1 text-stone-600">{selectedPlace.summary}</p>
+              {selectedPlace.type === 'accommodation' && selectedPlace.priceMin !== null && selectedPlace.priceMin !== undefined && (
+                <p className="mt-1 font-semibold text-brand-green">
+                  {selectedPlace.priceMin} - {selectedPlace.priceMax} {selectedPlace.currency} / night
+                </p>
+              )}
               <div className="mt-2 flex flex-wrap gap-3 font-semibold">
-                <Link to={`/destinations/${selectedPlace.slug}`} className="text-brand-green hover:underline">
+                <Link
+                  to={selectedPlace.type === 'accommodation' ? `/accommodations/${selectedPlace.slug}` : `/destinations/${selectedPlace.slug}`}
+                  className="text-brand-green hover:underline"
+                >
                   View Details
                 </Link>
                 <a
@@ -425,16 +433,18 @@ export default function MapPage() {
                 >
                   Directions
                 </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedDestinationId(selectedPlace.id);
-                    setMode('destination');
-                  }}
-                  className="text-stone-700 hover:underline"
-                >
-                  Find Nearby
-                </button>
+                {selectedPlace.type === 'attraction' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedDestinationId(selectedPlace.id);
+                      setMode('destination');
+                    }}
+                    className="text-stone-700 hover:underline"
+                  >
+                    Find Nearby
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -473,10 +483,18 @@ export default function MapPage() {
                     )}
                   </div>
                   <p className="mt-0.5 text-xs text-stone-500">
-                    {place.category} - {place.region}
+                    {place.type === 'accommodation' ? 'Accommodation' : 'Attraction'} · {place.category} - {place.region}
                   </p>
+                  {place.type === 'accommodation' && place.priceMin !== null && place.priceMin !== undefined && (
+                    <p className="mt-0.5 text-xs font-medium text-brand-earth">
+                      {place.priceMin} - {place.priceMax} {place.currency} / night
+                    </p>
+                  )}
                   <div className="mt-2 flex gap-3 text-xs font-semibold">
-                    <Link to={`/destinations/${place.slug}`} className="text-brand-green hover:underline">
+                    <Link
+                      to={place.type === 'accommodation' ? `/accommodations/${place.slug}` : `/destinations/${place.slug}`}
+                      className="text-brand-green hover:underline"
+                    >
                       Details
                     </Link>
                     <a
