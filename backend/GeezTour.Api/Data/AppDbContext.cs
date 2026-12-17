@@ -27,6 +27,9 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     public DbSet<RestaurantCuisine> RestaurantCuisines => Set<RestaurantCuisine>();
     public DbSet<RestaurantFood> RestaurantFoods => Set<RestaurantFood>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
+    public DbSet<Trip> Trips => Set<Trip>();
+    public DbSet<TripDay> TripDays => Set<TripDay>();
+    public DbSet<TripItem> TripItems => Set<TripItem>();
     public DbSet<Media> Media => Set<Media>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -333,6 +336,54 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
                 .WithMany()
                 .HasForeignKey(f => f.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Trip>(entity =>
+        {
+            entity.ToTable("trips");
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Title).HasMaxLength(200).IsRequired();
+            entity.Property(t => t.ShareToken).HasMaxLength(64);
+            entity.HasIndex(t => t.UserId);
+            entity.HasIndex(t => t.ShareToken).IsUnique();
+
+            entity.HasOne(t => t.User)
+                .WithMany()
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(t => !t.IsDeleted);
+        });
+
+        builder.Entity<TripDay>(entity =>
+        {
+            entity.ToTable("trip_days");
+            entity.HasKey(d => d.Id);
+            entity.Property(d => d.Title).HasMaxLength(200);
+            entity.HasIndex(d => new { d.TripId, d.DayNumber }).IsUnique();
+
+            entity.HasOne(d => d.Trip)
+                .WithMany(t => t.Days)
+                .HasForeignKey(d => d.TripId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(d => !d.Trip.IsDeleted);
+        });
+
+        builder.Entity<TripItem>(entity =>
+        {
+            entity.ToTable("trip_items");
+            entity.HasKey(i => i.Id);
+            entity.Property(i => i.TargetType).HasConversion<string>().HasMaxLength(30).IsRequired();
+            entity.Property(i => i.StartTime).HasMaxLength(16);
+            entity.HasIndex(i => new { i.TripDayId, i.SortOrder });
+
+            entity.HasOne(i => i.TripDay)
+                .WithMany(d => d.Items)
+                .HasForeignKey(i => i.TripDayId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(i => !i.TripDay.Trip.IsDeleted);
         });
     }
 }
