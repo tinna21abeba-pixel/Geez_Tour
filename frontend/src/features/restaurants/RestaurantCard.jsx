@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import FavoriteButton from '../favorites/FavoriteButton';
 import { resolveMediaUrl } from '../../services/apiClient';
 
 export default function RestaurantCard({ restaurant }) {
@@ -13,7 +14,10 @@ export default function RestaurantCard({ restaurant }) {
       to={`/restaurants/${restaurant.slug}`}
       className="flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:border-brand-gold"
     >
-      <div className="h-44 w-full bg-brand-green">
+      <div className="relative h-44 w-full bg-brand-green">
+        <div className="absolute right-3 top-3 z-10">
+          <FavoriteButton targetType="Restaurant" targetId={restaurant.id} />
+        </div>
         {coverSrc && !imageError ? (
           <img
             src={coverSrc}

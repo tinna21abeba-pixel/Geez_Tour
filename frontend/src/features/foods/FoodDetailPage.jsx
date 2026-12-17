@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { foodsApi } from './foodsApi';
+import FavoriteButton from '../favorites/FavoriteButton';
 import { resolveMediaUrl } from '../../services/apiClient';
 
 export default function FoodDetailPage() {
@@ -72,15 +73,18 @@ export default function FoodDetailPage() {
         </div>
 
         <div className="p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-2">
-            {(food.dietaryTags || []).map((tag) => (
-              <span
-                key={tag.id}
-                className="rounded-md bg-brand-cream px-2.5 py-1 text-xs font-semibold text-brand-earth"
-              >
-                {tag.name}
-              </span>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {(food.dietaryTags || []).map((tag) => (
+                <span
+                  key={tag.id}
+                  className="rounded-md bg-brand-cream px-2.5 py-1 text-xs font-semibold text-brand-earth"
+                >
+                  {tag.name}
+                </span>
+              ))}
+            </div>
+            <FavoriteButton targetType="Food" targetId={food.id} showLabel />
           </div>
 
           <h1 className="mt-3 text-3xl font-bold text-stone-900">{food.name}</h1>

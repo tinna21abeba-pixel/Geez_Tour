@@ -20,6 +20,7 @@ import FoodsPage from '../features/foods/FoodsPage';
 import FoodDetailPage from '../features/foods/FoodDetailPage';
 import RestaurantsPage from '../features/restaurants/RestaurantsPage';
 import RestaurantDetailPage from '../features/restaurants/RestaurantDetailPage';
+import FavoritesPage from '../features/favorites/FavoritesPage';
 import MapPage from '../features/map/MapPage';
 
 const queryClient = new QueryClient();
@@ -43,6 +44,14 @@ export default function App() {
               <Route path="foods/:slug" element={<FoodDetailPage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="register" element={<RegisterPage />} />
+              <Route
+                path="favorites"
+                element={
+                  <ProtectedRoute>
+                    <FavoritesPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="profile"
                 element={

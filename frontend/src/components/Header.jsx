@@ -43,16 +43,28 @@ export default function Header() {
           ))}
 
           {isAuthenticated && (
-            <NavLink
-              to="/profile"
-              className={({ isActive }) =>
-                isActive
-                  ? 'text-brand-green underline decoration-brand-gold decoration-2 underline-offset-4'
-                  : 'text-stone-600 hover:text-brand-green'
-              }
-            >
-              Profile
-            </NavLink>
+            <>
+              <NavLink
+                to="/favorites"
+                className={({ isActive }) =>
+                  isActive
+                    ? 'text-brand-green underline decoration-brand-gold decoration-2 underline-offset-4'
+                    : 'text-stone-600 hover:text-brand-green'
+                }
+              >
+                Favorites
+              </NavLink>
+              <NavLink
+                to="/profile"
+                className={({ isActive }) =>
+                  isActive
+                    ? 'text-brand-green underline decoration-brand-gold decoration-2 underline-offset-4'
+                    : 'text-stone-600 hover:text-brand-green'
+                }
+              >
+                Profile
+              </NavLink>
+            </>
           )}
 
           {hasRole('ContentManager', 'Admin') && (
